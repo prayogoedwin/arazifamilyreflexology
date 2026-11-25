@@ -20,6 +20,40 @@ class TemplateStud extends Model
         'foreign_id'
     ];
 
+    protected static function booted()
+    {
+        static::creating(function ($model) {
+            if (auth()->check()) {
+                $model->created_by = auth()->id();
+                $model->updated_by = auth()->id();
+            }
+        });
+
+        static::created(function ($model) {
+            $model->recordHargaHistory();
+        });
+
+        static::updating(function ($model) {
+            if (auth()->check()) {
+                $model->updated_by = auth()->id();
+            }
+        });
+        static::updated(function ($model) {
+            // History hanya dibuat jika harga_beli berubah
+            if ($model->wasChanged('harga_beli')) {
+                $model->recordHargaHistory();
+            }
+        });
+
+
+        static::deleting(function ($model) {
+            if (auth()->check()) {
+                $model->deleted_by = auth()->id();
+                $model->save();
+            }
+        });
+    }
+
     public function structure()
     {
         return [

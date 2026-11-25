@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Terapis extends Model
+{
+    use SoftDeletes;
+    protected $table = 'terapis';
+    protected $fillable = [
+        'user_id',
+        'name',
+        'nik',
+        'alamat',
+        'kode_terapis',
+        'keterangan',
+        'foto_url',
+    ];
+
+    protected $casts = [
+        'user_id' => 'integer',
+        'created_by' => 'integer',
+        'updated_by' => 'integer',
+        'deleted_by' => 'integer',
+    ];
+
+    protected static function booted()
+    {
+        static::creating(function ($model) {
+            if (auth()->check()) {
+                $model->created_by = auth()->id();
+                $model->updated_by = auth()->id();
+            }
+        });
+
+
+        static::updating(function ($model) {
+            if (auth()->check()) {
+                $model->updated_by = auth()->id();
+            }
+        });
+        
+
+
+        static::deleting(function ($model) {
+            if (auth()->check()) {
+                $model->deleted_by = auth()->id();
+                $model->save();
+            }
+        });
+    }
+
+    public function structure()
+    {
+        return [
+            'parent' => null,
+            'table' => 'terapis',
+            'title' => 'Terapis',
+            'table_has_actions' => true,
+            'table_has_timestamps' => true,
+
+            'columns' => [
+                [
+                    'name' => 'user_id',
+                    'data' => 'user.name',
+                    'display_value' => 'user.name',
+                    'type' => 'select',
+                    'validation' => 'required|exists:users,id',
+                    'label' => 'User',
+                    'options' => User::all()->pluck('name', 'id')->toArray(),
+                    'required' => true,
+                    'inTable' => false,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'name',
+                    'data' => 'name',
+                    'display_value' => 'name',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Name',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'nik',
+                    'data' => 'nik',
+                    'display_value' => 'nik',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'NIK',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'alamat',
+                    'data' => 'alamat',
+                    'display_value' => 'alamat',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Alamat',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'kode_terapis',
+                    'data' => 'kode_terapis',
+                    'display_value' => 'kode_terapis',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Kode Terapis',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'keterangan',
+                    'data' => 'keterangan',
+                    'display_value' => 'keterangan',
+                    'type' => 'text',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Keterangan',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'foto_url',
+                    'data' => 'foto_url',
+                    'display_value' => 'foto_url',
+                    'type' => 'image',
+                    'validation' => 'nullable|string|max:255',
+                    'label' => 'Foto',
+                    'required' => false,
+                    'inTable' => false,
+                    'inCreateForm' => false,
+                    'inEditForm' => false,
+                    'inShowPage' => true,
+                ],
+                
+            ]
+        ];
+    }
+
+    //untuk keluaran api
+    public function transformed()
+    {
+        
+        return [
+            'id' => $this->id,
+            'cabang_id' => $this->cabang_id,
+            'name' => $this->name,
+            'nik' => $this->nik,
+            'alamat' => $this->alamat,
+            'kode_terapis' => $this->kode_terapis,
+            'keterangan' => $this->keterangan,
+            'foto_url' => $this->foto_url,
+        ];
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function cabangs()
+    {
+        return $this->belongsToMany(Cabang::class, 'cabang_terapis', 'terapis_id', 'cabang_id');
+    }
+
+    public function getValidationRules(): array
+    {
+        $structure = $this->structure();
+
+        $rules = [];
+
+        foreach ($structure['columns'] as $column) {
+            if (!empty($column['validation'])) {
+                $rules[$column['name']] = $column['validation'];
+            }
+        }
+
+        return $rules;
+    }
+}

@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\CabangController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\RuangController;
 use App\Http\Controllers\Settings;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -10,7 +12,6 @@ Route::get('/', function () {
     return redirect()->route('dashboard');
 })->name('home');
 
-//alfay merubah sesuatu aku ubah lagi
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
@@ -56,6 +57,27 @@ Route::middleware(['auth'])->group(function () {
     Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit')->middleware('permission:edit-users');
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update')->middleware('permission:edit-users');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy')->middleware('permission:delete-users');
+
+    //resource cabang
+    Route::get('cabangs', [CabangController::class, 'index'])->name('cabangs.index')->middleware('permission:view-cabangs');
+    Route::get('cabangs/indexTable', [CabangController::class, 'indexTable'])->name('cabangs.indexTable')->middleware('permission:view-cabangs');
+    Route::get('cabangs/create', [CabangController::class, 'create'])->name('cabangs.create')->middleware('permission:create-cabangs');
+    Route::post('cabangs', [CabangController::class, 'store'])->name('cabangs.store')->middleware('permission:create-cabangs');
+    Route::get('cabangs/{object}', [CabangController::class, 'show'])->name('cabangs.show')->middleware('permission:show-cabangs');
+    Route::get('cabangs/{object}/edit', [CabangController::class, 'edit'])->name('cabangs.edit')->middleware('permission:edit-cabangs');
+    Route::put('cabangs/{object}', [CabangController::class, 'update'])->name('cabangs.update')->middleware('permission:edit-cabangs');
+    Route::delete('cabangs/{object}', [CabangController::class, 'destroy'])->name('cabangs.destroy')->middleware('permission:delete-cabangs');
+
+
+    //resource ruang
+    Route::get('ruangs', [RuangController::class, 'index'])->name('ruangs.index')->middleware('permission:view-ruangs');
+    Route::get('ruangs/indexTable', [RuangController::class, 'indexTable'])->name('ruangs.indexTable')->middleware('permission:view-ruangs');
+    Route::get('ruangs/create', [RuangController::class, 'create'])->name('ruangs.create')->middleware('permission:create-ruangs');
+    Route::post('ruangs', [RuangController::class, 'store'])->name('ruangs.store')->middleware('permission:create-ruangs');
+    Route::get('ruangs/{object}', [RuangController::class, 'show'])->name('ruangs.show')->middleware('permission:show-ruangs');
+    Route::get('ruangs/{object}/edit', [RuangController::class, 'edit'])->name('ruangs.edit')->middleware('permission:edit-ruangs');
+    Route::put('ruangs/{object}', [RuangController::class, 'update'])->name('ruangs.update')->middleware('permission:edit-ruangs');
+    Route::delete('ruangs/{object}', [RuangController::class, 'destroy'])->name('ruangs.destroy')->middleware('permission:delete-ruangs');
 });
 
 require __DIR__.'/auth.php';

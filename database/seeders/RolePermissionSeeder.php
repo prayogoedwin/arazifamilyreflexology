@@ -31,6 +31,27 @@ class RolePermissionSeeder extends Seeder
             'edit-permissions',
             'download-permissions',
             'delete-permissions',
+
+            //cabang permissions
+            'view-cabangs',
+            'show-cabangs',
+            'create-cabangs',
+            'edit-cabangs',
+            'delete-cabangs',
+
+            //ruang permissions
+            'view-ruangs',
+            'show-ruangs',
+            'create-ruangs',
+            'edit-ruangs',
+            'delete-ruangs',
+
+            //terapis permissions
+            'view-terapis',
+            'show-terapis',
+            'create-terapis',
+            'edit-terapis',
+            'delete-terapis',
         ];
 
         foreach ($permissions as $permissionName) {
@@ -38,14 +59,40 @@ class RolePermissionSeeder extends Seeder
         }
 
         $superAdminRole = Role::firstOrCreate(['name' => 'super-admin']);
+        $ownerRole = Role::firstOrCreate(['name' => 'owner']);
         $adminRole = Role::firstOrCreate(['name' => 'admin']);
-        $editorRole = Role::firstOrCreate(['name' => 'editor']);
-        $userRole = Role::firstOrCreate(['name' => 'user']);
+        $kasirRole = Role::firstOrCreate(['name' => 'kasir']);
+        $terapisRole = Role::firstOrCreate(['name' => 'terapis']);
+        $customerRole = Role::firstOrCreate(['name' => 'customer']);
 
         $superAdminRole->permissions()->sync(Permission::all());
-        $adminRole->permissions()->sync(Permission::all());
+        $ownerRole->permissions()->sync(Permission::all());
 
-        $editorRole->permissions()->sync(
+        $adminRole->permissions()->sync(
+            Permission::whereIn('name', [
+                'view-users', 'show-users',
+                'view-roles', 'show-roles',
+                'view-permissions', 'show-permissions'
+            ])->pluck('id')
+        );
+
+        $kasirRole->permissions()->sync(
+            Permission::whereIn('name', [
+                'view-users', 'show-users',
+                'view-roles', 'show-roles',
+                'view-permissions', 'show-permissions'
+            ])->pluck('id')
+        );
+        
+        $terapisRole->permissions()->sync(
+            Permission::whereIn('name', [
+                'view-users', 'show-users',
+                'view-roles', 'show-roles',
+                'view-permissions', 'show-permissions'
+            ])->pluck('id')
+        );
+
+        $customerRole->permissions()->sync(
             Permission::whereIn('name', [
                 'view-users', 'show-users',
                 'view-roles', 'show-roles',
@@ -62,35 +109,50 @@ class RolePermissionSeeder extends Seeder
         );
 
         $superAdmin->roles()->sync([$superAdminRole->id]);
+        
+        $owner = User::firstOrCreate(
+            ['email' => 'owner@example.com'],
+            [
+                'name' => 'Owner',
+                'password' => Hash::make('password'),
+            ]
+        );
+        $owner->roles()->sync([$ownerRole->id]);
 
         $admin = User::firstOrCreate(
             ['email' => 'admin@example.com'],
             [
-                'name' => 'Admin User',
+                'name' => 'Admin',
                 'password' => Hash::make('password'),
             ]
         );
-
         $admin->roles()->sync([$adminRole->id]);
 
-        $editor = User::firstOrCreate(
-            ['email' => 'editor@example.com'],
+        $kasir = User::firstOrCreate(
+            ['email' => 'kasir@example.com'],
             [
-                'name' => 'Editor User',
+                'name' => 'Kasir',
                 'password' => Hash::make('password'),
             ]
         );
+        $kasir->roles()->sync([$kasirRole->id]);
 
-        $editor->roles()->sync([$editorRole->id]);
-
-        $user = User::firstOrCreate(
-            ['email' => 'user@example.com'],
+        $terapis = User::firstOrCreate(
+            ['email' => 'terapis@example.com'],
             [
-                'name' => 'Regular User',
+                'name' => 'Terapis',
                 'password' => Hash::make('password'),
             ]
         );
+        $terapis->roles()->sync([$terapisRole->id]);
 
-        $user->roles()->sync([$userRole->id]);
+        $customer = User::firstOrCreate(
+            ['email' => 'customer@example.com'],
+            [
+                'name' => 'Customer',
+                'password' => Hash::make('password'),
+            ]
+        );
+        $customer->roles()->sync([$customerRole->id]);
     }
 }
