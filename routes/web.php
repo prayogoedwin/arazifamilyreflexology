@@ -7,6 +7,9 @@ use App\Http\Controllers\RuangController;
 use App\Http\Controllers\Settings;
 use App\Http\Controllers\TerapisController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\Pelanggan\PelangganController;
+use App\Http\Controllers\Pelanggan\PelangganPoinController;
+
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -90,6 +93,26 @@ Route::middleware(['auth'])->group(function () {
     Route::get('terapis/{object}/edit', [TerapisController::class, 'edit'])->name('terapis.edit')->middleware('permission:edit-terapis');
     Route::put('terapis/{object}', [TerapisController::class, 'update'])->name('terapis.update')->middleware('permission:edit-terapis');
     Route::delete('terapis/{object}', [TerapisController::class, 'destroy'])->name('terapis.destroy')->middleware('permission:delete-terapis');
+
+    //resource pelanggan
+    Route::get('pelanggans', [PelangganController::class, 'index'])->name('pelanggans.index')->middleware('permission:view-pelanggans');
+    Route::get('pelanggans/indexTable', [PelangganController::class, 'indexTable'])->name('pelanggans.indexTable')->middleware('permission:view-pelanggans');
+    Route::get('pelanggans/create', [PelangganController::class, 'create'])->name('pelanggans.create')->middleware('permission:create-pelanggans');
+    Route::post('pelanggans', [PelangganController::class, 'store'])->name('pelanggans.store')->middleware('permission:create-pelanggans');
+    Route::get('pelanggans/{object}', [PelangganController::class, 'show'])->name('pelanggans.show')->middleware('permission:show-pelanggans');
+    Route::get('pelanggans/{object}/edit', [PelangganController::class, 'edit'])->name('pelanggans.edit')->middleware('permission:edit-pelanggans');
+    Route::put('pelanggans/{object}', [PelangganController::class, 'update'])->name('pelanggans.update')->middleware('permission:edit-pelanggans');
+    Route::delete('pelanggans/{object}', [PelangganController::class, 'destroy'])->name('pelanggans.destroy')->middleware('permission:delete-pelanggans');
+
+    //resource pelanggan poin
+    Route::get('pelanggan-poins', [PelangganPoinController::class, 'index'])->name('pelanggan-poins.index')->middleware('permission:view-pelanggan-poins');
+    Route::get('pelanggan-poins/indexTable', [PelangganPoinController::class, 'indexTable'])->name('pelanggan-poins.indexTable')->middleware('permission:view-pelanggan-poins');
+    Route::get('pelanggan-poins/create', [PelangganPoinController::class, 'create'])->name('pelanggan-poins.create')->middleware('permission:create-pelanggan-poins');
+    Route::post('pelanggan-poins', [PelangganPoinController::class, 'store'])->name('pelanggan-poins.store')->middleware('permission:create-pelanggan-poins');
+    Route::get('pelanggan-poins/{object}', [PelangganPoinController::class, 'show'])->name('pelanggan-poins.show')->middleware('permission:show-pelanggan-poins');
+    Route::get('pelanggan-poins/{object}/edit', [PelangganPoinController::class, 'edit'])->name('pelanggan-poins.edit')->middleware('permission:edit-pelanggan-poins');
+    Route::put('pelanggan-poins/{object}', [PelangganPoinController::class, 'update'])->name('pelanggan-poins.update')->middleware('permission:edit-pelanggan-poins');
+    Route::delete('pelanggan-poins/{object}', [PelangganPoinController::class, 'destroy'])->name('pelanggan-poins.destroy')->middleware('permission:delete-pelanggan-poins');
 });
 
 require __DIR__.'/auth.php';

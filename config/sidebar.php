@@ -58,4 +58,27 @@ return [
         'active' => 'terapis*',
         'permission' => 'view-terapis',
     ],
+    [
+        'title' => 'Pelanggan Management',
+        'icon' => 'fas-user',
+        'active' => ['pelanggans*', 'pelanggan-poins*'],
+        'permission' => ['view-pelanggans', 'view-pelanggan-poins'],
+        'children' => [
+            [
+                'title' => 'Pelanggan',
+                'icon' => 'fas-user',
+                'route' => 'pelanggans.index',
+                'active' => 'pelanggans*',
+                'permission' => 'view-pelanggans',
+            ],
+            [
+                'title' => 'Pelanggan Poin',
+                'icon' => 'fas-coins',
+                'route' => 'pelanggan-poins.index',
+                'active' => 'pelanggan-poins*',
+                'permission' => 'view-pelanggan-poins',
+            ],
+        ]
+    ],
+    
 ];

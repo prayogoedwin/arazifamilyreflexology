@@ -52,6 +52,20 @@ class RolePermissionSeeder extends Seeder
             'create-terapis',
             'edit-terapis',
             'delete-terapis',
+
+            //pelanggan permissions
+            'view-pelanggans',
+            'show-pelanggans',
+            'create-pelanggans',
+            'edit-pelanggans',
+            'delete-pelanggans',
+
+            //pelanggan poin permissions
+            'view-pelanggan-poins',
+            'show-pelanggan-poins',
+            'create-pelanggan-poins',
+            'edit-pelanggan-poins',
+            'delete-pelanggan-poins',
         ];
 
         foreach ($permissions as $permissionName) {
