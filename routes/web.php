@@ -5,6 +5,7 @@ use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RuangController;
 use App\Http\Controllers\Settings;
+use App\Http\Controllers\TerapisController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -78,6 +79,17 @@ Route::middleware(['auth'])->group(function () {
     Route::get('ruangs/{object}/edit', [RuangController::class, 'edit'])->name('ruangs.edit')->middleware('permission:edit-ruangs');
     Route::put('ruangs/{object}', [RuangController::class, 'update'])->name('ruangs.update')->middleware('permission:edit-ruangs');
     Route::delete('ruangs/{object}', [RuangController::class, 'destroy'])->name('ruangs.destroy')->middleware('permission:delete-ruangs');
+
+
+    //resource terapis
+    Route::get('terapis', [TerapisController::class, 'index'])->name('terapis.index')->middleware('permission:view-terapis');
+    Route::get('terapis/indexTable', [TerapisController::class, 'indexTable'])->name('terapis.indexTable')->middleware('permission:view-terapis');
+    Route::get('terapis/create', [TerapisController::class, 'create'])->name('terapis.create')->middleware('permission:create-terapis');
+    Route::post('terapis', [TerapisController::class, 'store'])->name('terapis.store')->middleware('permission:create-terapis');
+    Route::get('terapis/{object}', [TerapisController::class, 'show'])->name('terapis.show')->middleware('permission:show-terapis');
+    Route::get('terapis/{object}/edit', [TerapisController::class, 'edit'])->name('terapis.edit')->middleware('permission:edit-terapis');
+    Route::put('terapis/{object}', [TerapisController::class, 'update'])->name('terapis.update')->middleware('permission:edit-terapis');
+    Route::delete('terapis/{object}', [TerapisController::class, 'destroy'])->name('terapis.destroy')->middleware('permission:delete-terapis');
 });
 
 require __DIR__.'/auth.php';

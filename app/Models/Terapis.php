@@ -67,13 +67,13 @@ class Terapis extends Model
                     'data' => 'user.name',
                     'display_value' => 'user.name',
                     'type' => 'select',
-                    'validation' => 'required|exists:users,id',
+                    'validation' => 'nullable|exists:users,id',
                     'label' => 'User',
                     'options' => User::all()->pluck('name', 'id')->toArray(),
-                    'required' => true,
+                    'required' => false,
                     'inTable' => false,
-                    'inCreateForm' => true,
-                    'inEditForm' => true,
+                    'inCreateForm' => false,
+                    'inEditForm' => false,
                     'inShowPage' => true,
                 ],
                 [
@@ -165,6 +165,7 @@ class Terapis extends Model
         
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'cabang_id' => $this->cabang_id,
             'name' => $this->name,
             'nik' => $this->nik,

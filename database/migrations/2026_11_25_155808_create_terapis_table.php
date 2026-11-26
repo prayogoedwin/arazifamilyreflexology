@@ -15,10 +15,11 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
             $table->string('name');
+            $table->string('nik');
             $table->string('alamat');
             $table->string('kode_terapis');
-            $table->text('keterangan');
-            $table->string('foto_url');
+            $table->text('keterangan')->nullable();
+            $table->string('foto_url')->nullable();
             $table->timestamps();
             $table->softDeletes();
             $table->foreignId('created_by')->constrained('users')->onDelete('cascade');
