@@ -19,6 +19,8 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             CabangSeeder::class,
             WilayahSeeder::class,
+            LayananKategoriSeeder::class,
+            LayananSeeder::class,
         ]);
     }
 }

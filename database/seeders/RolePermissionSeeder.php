@@ -66,6 +66,27 @@ class RolePermissionSeeder extends Seeder
             'create-pelanggan-poins',
             'edit-pelanggan-poins',
             'delete-pelanggan-poins',
+
+            //layanan kategori permissions
+            'view-layanan-kategoris',
+            'show-layanan-kategoris',
+            'create-layanan-kategoris',
+            'edit-layanan-kategoris',
+            'delete-layanan-kategoris',
+
+            //layanan permissions
+            'view-layanans',
+            'show-layanans',
+            'create-layanans',
+            'edit-layanans',
+            'delete-layanans',
+
+            //penjualan permissions
+            'view-penjualans',
+            'show-penjualans',
+            'create-penjualans',
+            'edit-penjualans',
+            'delete-penjualans',
         ];
 
         foreach ($permissions as $permissionName) {

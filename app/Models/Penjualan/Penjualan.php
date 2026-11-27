@@ -1,0 +1,227 @@
+<?php
+
+namespace App\Models\Penjualan;
+
+use App\Models\Layanan\Layanan;
+use App\Models\Layanan\LayananKategori;
+use App\Models\Pelanggan\Pelanggan;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Penjualan extends Model
+{
+    use SoftDeletes;
+    protected $table = 'penjualans';
+    protected $fillable = [
+        'no_invoice',
+        'pelanggan_id',
+        'status',
+        'is_dp',
+        'dp_amount',
+        'start_at',
+        'end_at',
+        'created_by',
+        'updated_by',
+        'deleted_by'
+    ];
+
+    protected $casts = [
+        'pelanggan_id' => 'integer',
+        'is_dp' => 'boolean',
+        'dp_amount' => 'double',
+        'start_at' => 'datetime',
+        'end_at' => 'datetime',
+        'created_by' => 'integer',
+        'updated_by' => 'integer',
+        'deleted_by' => 'integer',
+    ];
+
+    protected static function booted()
+    {
+        static::creating(function ($model) {
+            if (auth()->check()) {
+                $model->created_by = auth()->id();
+                $model->updated_by = auth()->id();
+            }
+            // auto generate no_invoice
+            $model->no_invoice = 'INV-' . time() . '#' . $model->id;
+        });
+
+
+        static::updating(function ($model) {
+            if (auth()->check()) {
+                $model->updated_by = auth()->id();
+            }
+        });
+        
+
+
+        static::deleting(function ($model) {
+            if (auth()->check()) {
+                $model->deleted_by = auth()->id();
+                $model->save();
+            }
+        });
+    }
+
+    public function structure()
+    {
+        return [
+            'parent' => null,
+            'table' => 'penjualans',
+            'title' => 'Order',
+            'table_has_actions' => true,
+            'table_has_timestamps' => true,
+
+            'columns' => [
+                [
+                    'name' => 'no_invoice',
+                    'data' => 'no_invoice',
+                    'display_value' => 'no_invoice',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'No Invoice',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'pelanggan_id',
+                    'data' => 'pelanggan.name',
+                    'display_value' => 'pelanggan.name',
+                    'type' => 'custom_pelanggan',
+                    'validation' => 'required|exists:pelanggans,id',
+                    'label' => 'Pelanggan',
+                    'options' => \App\Models\Pelanggan\Pelanggan::all()->pluck('name', 'id')->toArray(),
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'status',
+                    'data' => 'status',
+                    'display_value' => 'status',
+                    'type' => 'enum',
+                    'validation' => 'nullable|in:booking,in_progress,completed,cancelled',
+                    'label' => 'Status',
+                    'options' => ['booking', 'in_progress', 'completed', 'cancelled'],
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'is_dp',
+                    'data' => 'is_dp',
+                    'display_value' => 'is_dp',
+                    'type' => 'checkbox',
+                    'validation' => 'nullable|boolean',
+                    'label' => 'DP',
+                    'required' => false,
+                    'inTable' => false,
+                    'inCreateForm' => false,
+                    'inEditForm' => false,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'dp_amount',
+                    'data' => 'dp_amount',
+                    'display_value' => 'dp_amount',
+                    'type' => 'integer',
+                    'validation' => 'nullable|numeric|min:0',
+                    'label' => 'Jumlah DP',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'start_at',
+                    'data' => 'start_at',
+                    'display_value' => 'start_at',
+                    'type' => 'time',
+                    'validation' => 'nullable|date',
+                    'label' => 'Mulai Pada',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'end_at',
+                    'data' => 'end_at',
+                    'display_value' => 'end_at',
+                    'type' => 'time',
+                    'validation' => 'nullable|date',
+                    'label' => 'Selesai Pada',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                
+                
+                
+            ]
+        ];
+    }
+
+    //untuk keluaran api
+    public function transformed()
+    {
+        
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'tipe' => $this->tipe,
+            'layanan_kategori_id' => $this->layanan_kategori_id,
+            'harga' => $this->harga,
+            
+            'keterangan' => $this->keterangan,
+            
+        ];
+    }
+
+    public function pelanggan()
+    {
+        return $this->belongsTo(Pelanggan::class, 'pelanggan_id');
+    }
+
+    public function details()
+    {
+        return $this->hasMany(PenjualanDetail::class, 'penjualan_id');
+    }
+
+    public function layanans()
+    {
+        return $this->belongsToMany(Layanan::class, 'penjualan_details', 'penjualan_id', 'layanan_id');
+    }
+
+    public function totalHarga()
+    {
+        return $this->layanans->sum('harga');
+    }
+
+    public function getValidationRules(): array
+    {
+        $structure = $this->structure();
+
+        $rules = [];
+
+        foreach ($structure['columns'] as $column) {
+            if (!empty($column['validation'])) {
+                $rules[$column['name']] = $column['validation'];
+            }
+        }
+
+        return $rules;
+    }
+}

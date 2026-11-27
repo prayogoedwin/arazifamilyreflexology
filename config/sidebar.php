@@ -80,5 +80,35 @@ return [
             ],
         ]
     ],
+
+    [
+        'title' => 'Layanan Management',
+        'icon' => 'fas-concierge-bell',
+        'active' => ['layanans*', 'layanan-kategoris*'],
+        'permission' => ['view-layanans', 'view-layanan-kategoris'],
+        'children' => [
+            [
+                'title' => 'Layanan',
+                'icon' => 'fas-concierge-bell',
+                'route' => 'layanans.index',
+                'active' => 'layanans*',
+                'permission' => 'view-layanans',
+            ],
+            [
+                'title' => 'Kategori Layanan',
+                'icon' => 'fas-list',
+                'route' => 'layanan-kategoris.index',
+                'active' => 'layanan-kategoris*',
+                'permission' => 'view-layanan-kategoris',
+            ],
+        ]
+    ],
+    [
+        'title' => 'Order',
+        'icon' => 'fas-shopping-cart',
+        'active' => ['penjualans*'],
+        'permission' => ['view-penjualans'],
+        'route' => 'penjualans.index',
+    ],
     
 ];

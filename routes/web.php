@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\CabangController;
+use App\Http\Controllers\Layanan\LayananController;
+use App\Http\Controllers\Layanan\LayananKategoriController;
 use App\Http\Controllers\PermissionController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RuangController;
@@ -9,7 +11,7 @@ use App\Http\Controllers\TerapisController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\Pelanggan\PelangganController;
 use App\Http\Controllers\Pelanggan\PelangganPoinController;
-
+use App\Http\Controllers\Penjualan\PenjualanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -113,6 +115,36 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pelanggan-poins/{object}/edit', [PelangganPoinController::class, 'edit'])->name('pelanggan-poins.edit')->middleware('permission:edit-pelanggan-poins');
     Route::put('pelanggan-poins/{object}', [PelangganPoinController::class, 'update'])->name('pelanggan-poins.update')->middleware('permission:edit-pelanggan-poins');
     Route::delete('pelanggan-poins/{object}', [PelangganPoinController::class, 'destroy'])->name('pelanggan-poins.destroy')->middleware('permission:delete-pelanggan-poins');
+
+    //resource layanan
+    Route::get('layanans', [LayananController::class, 'index'])->name('layanans.index')->middleware('permission:view-layanans');
+    Route::get('layanans/indexTable', [LayananController::class, 'indexTable'])->name('layanans.indexTable')->middleware('permission:view-layanans');
+    Route::get('layanans/create', [LayananController::class, 'create'])->name('layanans.create')->middleware('permission:create-layanans');
+    Route::post('layanans', [LayananController::class, 'store'])->name('layanans.store')->middleware('permission:create-layanans');
+    Route::get('layanans/{object}', [LayananController::class, 'show'])->name('layanans.show')->middleware('permission:show-layanans');
+    Route::get('layanans/{object}/edit', [LayananController::class, 'edit'])->name('layanans.edit')->middleware('permission:edit-layanans');
+    Route::put('layanans/{object}', [LayananController::class, 'update'])->name('layanans.update')->middleware('permission:edit-layanans');
+    Route::delete('layanans/{object}', [LayananController::class, 'destroy'])->name('layanans.destroy')->middleware('permission:delete-layanans');
+
+    //resource layanan kategori
+    Route::get('layanan-kategoris', [LayananKategoriController::class, 'index'])->name('layanan-kategoris.index')->middleware('permission:view-layanan-kategoris');
+    Route::get('layanan-kategoris/indexTable', [LayananKategoriController::class, 'indexTable'])->name('layanan-kategoris.indexTable')->middleware('permission:view-layanan-kategoris');
+    Route::get('layanan-kategoris/create', [LayananKategoriController::class, 'create'])->name('layanan-kategoris.create')->middleware('permission:create-layanan-kategoris');
+    Route::post('layanan-kategoris', [LayananKategoriController::class, 'store'])->name('layanan-kategoris.store')->middleware('permission:create-layanan-kategoris');
+    Route::get('layanan-kategoris/{object}', [LayananKategoriController::class, 'show'])->name('layanan-kategoris.show')->middleware('permission:show-layanan-kategoris');
+    Route::get('layanan-kategoris/{object}/edit', [LayananKategoriController::class, 'edit'])->name('layanan-kategoris.edit')->middleware('permission:edit-layanan-kategoris');
+    Route::put('layanan-kategoris/{object}', [LayananKategoriController::class, 'update'])->name('layanan-kategoris.update')->middleware('permission:edit-layanan-kategoris');
+    Route::delete('layanan-kategoris/{object}', [LayananKategoriController::class, 'destroy'])->name('layanan-kategoris.destroy')->middleware('permission:delete-layanan-kategoris');
+
+    //resource penjualan
+    Route::get('penjualans', [PenjualanController::class, 'index'])->name('penjualans.index')->middleware('permission:view-penjualans');
+    Route::get('penjualans/indexTable', [PenjualanController::class, 'indexTable'])->name('penjualans.indexTable')->middleware('permission:view-penjualans');
+    Route::get('penjualans/create', [PenjualanController::class, 'create'])->name('penjualans.create')->middleware('permission:create-penjualans');
+    Route::post('penjualans', [PenjualanController::class, 'store'])->name('penjualans.store')->middleware('permission:create-penjualans');
+    Route::get('penjualans/{object}', [PenjualanController::class, 'show'])->name('penjualans.show')->middleware('permission:show-penjualans');
+    Route::get('penjualans/{object}/edit', [PenjualanController::class, 'edit'])->name('penjualans.edit')->middleware('permission:edit-penjualans');
+    Route::put('penjualans/{object}', [PenjualanController::class, 'update'])->name('penjualans.update')->middleware('permission:edit-penjualans');
+    Route::delete('penjualans/{object}', [PenjualanController::class, 'destroy'])->name('penjualans.destroy')->middleware('permission:delete-penjualans');
 });
 
 require __DIR__.'/auth.php';
