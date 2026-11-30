@@ -62,14 +62,11 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tanggal Transaksi</label>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tanggal Order</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->created_at->format('d F Y') }}</div>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">DP</label>
-                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->dp_amount ?? '-' }}</div>
-                        </div>
+
 
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Keterangan</label>
@@ -158,6 +155,102 @@
                 </div>
             </div>
 
+            {{-- Status Pembayaran --}}
+            <div class="mt-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
+                        Status Pembayaran
+                    </h3>
+                    <div class="flex items-center gap-3">
+                        @php
+                        $status = $penjualan->statusPembayaran();
+                        $statusClass = match ($status) {
+                        'Lunas' => 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300',
+                        'Kurang' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300',
+                        default => 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+                        };
+                        @endphp
+                        <span class="px-3 py-1 text-xs font-bold rounded-full {{ $statusClass }}">
+                            {{ $status }}
+                        </span>
+
+                        @if($status !== 'Lunas')
+                        <button type="button" class="text-white font-medium py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors flex items-center justify-center cursor-pointer bg-blue-600 hover:bg-blue-700 focus:ring-blue-500" onclick="openModalPembayaran()">
+                            {{ __('Tambah Pembayaran') }}
+                        </button>
+                        @endif
+                    </div>
+                </div>
+
+                @php
+                $totalPembayaran = $penjualan->totalPembayaran();
+                $sisaPembayaran = $penjualan->totalHarga() - $totalPembayaran;
+                @endphp
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                    <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Tagihan</label>
+                        <div class="text-lg font-bold text-gray-900 dark:text-gray-100">
+                            Rp {{ number_format($penjualan->totalHarga(), 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Total Dibayar</label>
+                        <div class="text-lg font-bold text-green-600 dark:text-green-400">
+                            Rp {{ number_format($totalPembayaran, 0, ',', '.') }}
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Sisa Pembayaran</label>
+                        <div class="text-lg font-bold {{ $sisaPembayaran > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' }}">
+                            Rp {{ number_format(max($sisaPembayaran, 0), 0, ',', '.') }}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
+                        <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+                            <tr>
+                                <th class="px-4 py-3">No</th>
+                                <th class="px-4 py-3">Tanggal Pembayaran</th>
+                                <th class="px-4 py-3 text-center">Jumlah</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                            @forelse($penjualan->penjualanPembayarans as $index => $pembayaran)
+                            <tr class="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
+                                <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
+                                    {{ $index + 1 }}
+                                </td>
+                                <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
+                                    {{ $pembayaran->created_at->format('d F Y H:i') }}
+                                </td>
+
+                                <td class="px-4 py-3 text-center font-semibold text-gray-900 dark:text-white">
+                                    Rp {{ number_format($pembayaran->nominal, 0, ',', '.') }}
+                                </td>
+                            </tr>
+                            @empty
+                            <tr class="bg-white dark:bg-gray-800">
+                                <td colspan="4" class="px-4 py-6 text-center text-gray-500 dark:text-gray-400">
+                                    Belum ada pembayaran.
+                                </td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                        <tfoot class="bg-gray-50 dark:bg-gray-700">
+                            <tr class="font-semibold text-gray-900 dark:text-white">
+                                <td class="px-4 py-3 text-right" colspan="2">Total Dibayar:</td>
+                                <td class="px-4 py-3 text-center font-bold">
+                                    Rp {{ number_format($totalPembayaran, 0, ',', '.') }}
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
             <div class="mt-8 flex gap-3">
                 <a href="{{ route($table . '.index') }}">
                     <x-button type="primary">Kembali ke Daftar</x-button>
@@ -165,4 +258,55 @@
             </div>
         </div>
     </div>
+
+    {{-- Modal Tambah Pembayaran --}}
+    <div id="modalPembayaran" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="display: none;">
+
+        {{-- Dialog --}}
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Tambah Pembayaran</h3>
+                <button type="button" onclick="closeModalPembayaran()"
+                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <form method="POST" action="{{ route($table . '.storePembayaran', ['object' => $penjualan->id]) }}">
+                @csrf
+
+                <div class="space-y-4">
+                    <div>
+                        <x-forms.input :label="'Nominal Pembayaran'" :name="'nominal'" type="number"
+                            :value="old('nominal')" :required="false" />
+                    </div>
+
+
+                </div>
+
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" onclick="closeModalPembayaran()">
+                        <x-button type="secondary">{{ __('Batal') }}</x-button>
+                    </button>
+                    <button type="submit">
+                        <x-button type="primary">{{ __('Simpan') }}</x-button>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openModalPembayaran() {
+            console.log('Opening modal');
+            document.getElementById('modalPembayaran').style.display = 'flex';
+        }
+
+        function closeModalPembayaran() {
+            document.getElementById('modalPembayaran').style.display = 'none';
+        }
+    </script>
+
 </x-layouts.app>

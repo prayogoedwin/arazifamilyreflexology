@@ -46,6 +46,9 @@ class PenjualanController extends Controller
                 ->editColumn('end_at', function ($penjualan) {
                     return $penjualan->end_at ? $penjualan->end_at->format('Y-m-d H:i') : '';
                 })
+                ->editColumn('status_pembayaran', function ($penjualan) {
+                    return $penjualan->statusPembayaran();
+                })
                 ->addColumn('actions', function ($penjualan) {
                     $actions = '';
 
@@ -151,6 +154,23 @@ class PenjualanController extends Controller
         return $pdf->download('Nota-' . $penjualan->no_invoice . '.pdf');
     }
 
+    public function storePembayaran(Request $request, $object)
+    {
+        $request->validate([
+            'nominal' => 'required|numeric|min:1',
+        ]);
+
+        $penjualan = Penjualan::findOrFail($object);
+
+        $penjualan->penjualanPembayarans()->create([
+            'nominal' => $request->nominal,
+        ]);
+
+        return redirect()
+            ->back()
+            ->with('success', 'Pembayaran berhasil ditambahkan.');
+    }
+
     public function create()
     {
         $structure = (new Penjualan())->structure();
@@ -186,7 +206,7 @@ class PenjualanController extends Controller
         // dd($validatedData);
 
 
-        DB::transaction(function () use ($validatedData) {
+        DB::transaction(function () use ($validatedData, $request) {
 
             // Simpan data pembelian
             $penjualan = Penjualan::create(
@@ -197,6 +217,13 @@ class PenjualanController extends Controller
             $penjualan->details()->createMany(
                 $validatedData['details']
             );
+
+            //pembayaran pertama bisa langsung lunas atau sebagian dulu
+            if ($request->filled('pembayaran_pertama') && $request->pembayaran_pertama > 0) {
+                $penjualan->penjualanPembayarans()->create([
+                    'nominal' => $request->pembayaran_pertama,
+                ]);
+            }
         });
 
         return redirect()->route('penjualans.index')->with('success', 'Penjualan created successfully.');

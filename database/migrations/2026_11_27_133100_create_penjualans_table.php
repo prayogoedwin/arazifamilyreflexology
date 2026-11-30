@@ -15,9 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('no_invoice');
             $table->foreignId('pelanggan_id')->constrained('pelanggans');
-            $table->string('status')->nullable(); //enum 'booking', 'in_progress', 'completed', 'cancelled'
-            $table->boolean('is_dp')->default(false);
-            $table->double('dp_amount')->nullable();
+            $table->string('status')->nullable(); //enum 'booking', 'in_progress', 'completed', 'cancelled'            
             $table->timestamp('start_at')->nullable();
             $table->timestamp('end_at')->nullable();
             $table->timestamps();

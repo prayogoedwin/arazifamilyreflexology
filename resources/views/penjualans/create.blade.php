@@ -413,6 +413,18 @@
                     </div>
                 </div>
 
+                <!-- pembayaran pertama bisa langsung lunas atau sebagian dulu -->
+                 <div class="mb-4">
+                    <x-forms.input :label="'Pembayaran Pertama'" :name="'pembayaran_pertama'" type="number"
+                        
+                        :value="old('pembayaran_pertama')" :required="false" />
+
+                    <p class="text-sm text-gray-500">Bisa Langsung Lunas atau DP dulu</p>
+                    
+                </div>
+
+                
+
                 <div class="flex gap-3 mt-6">
                     <x-button type="primary">{{ __('Create') }}</x-button>
                     <a href="{{ route($table . '.index') }}"

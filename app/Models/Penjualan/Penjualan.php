@@ -16,8 +16,6 @@ class Penjualan extends Model
         'no_invoice',
         'pelanggan_id',
         'status',
-        'is_dp',
-        'dp_amount',
         'start_at',
         'end_at',
         'created_by',
@@ -27,8 +25,7 @@ class Penjualan extends Model
 
     protected $casts = [
         'pelanggan_id' => 'integer',
-        'is_dp' => 'boolean',
-        'dp_amount' => 'double',
+        
         'start_at' => 'datetime',
         'end_at' => 'datetime',
         'created_by' => 'integer',
@@ -110,36 +107,24 @@ class Penjualan extends Model
                     'label' => 'Status',
                     'options' => ['booking', 'in_progress', 'completed', 'cancelled'],
                     'required' => false,
-                    'inTable' => true,
+                    'inTable' => false,
                     'inCreateForm' => true,
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
                 [
-                    'name' => 'is_dp',
-                    'data' => 'is_dp',
-                    'display_value' => 'is_dp',
-                    'type' => 'checkbox',
-                    'validation' => 'nullable|boolean',
-                    'label' => 'DP',
+                    'name' => 'status_pembayaran',
+                    'data' => 'status_pembayaran',
+                    'display_value' => 'status_pembayaran',
+                    'type' => 'enum',
+                    'validation' => 'nullable|in:pending,lunas,dp',
+                    'label' => 'Status Pembayaran',
+                    'options' => ['pending', 'lunas', 'dp'],
                     'required' => false,
-                    'inTable' => false,
+                    'inTable' => true,
                     'inCreateForm' => false,
                     'inEditForm' => false,
-                    'inShowPage' => true,
-                ],
-                [
-                    'name' => 'dp_amount',
-                    'data' => 'dp_amount',
-                    'display_value' => 'dp_amount',
-                    'type' => 'integer',
-                    'validation' => 'nullable|numeric|min:0',
-                    'label' => 'Jumlah DP',
-                    'required' => false,
-                    'inTable' => true,
-                    'inCreateForm' => true,
-                    'inEditForm' => true,
-                    'inShowPage' => true,
+                    'inShowPage' => false,
                 ],
                 [
                     'name' => 'start_at',
@@ -180,10 +165,11 @@ class Penjualan extends Model
         
         return [
             'id' => $this->id,
-            'name' => $this->name,
-            'tipe' => $this->tipe,
-            'layanan_kategori_id' => $this->layanan_kategori_id,
-            'harga' => $this->harga,
+            'no_invoice' => $this->no_invoice,
+            'pelanggan_id' => $this->pelanggan_id,
+            'status' => $this->status,
+            'start_at' => $this->start_at,
+            'end_at' => $this->end_at,
             
             'keterangan' => $this->keterangan,
             
@@ -205,10 +191,36 @@ class Penjualan extends Model
         return $this->belongsToMany(Layanan::class, 'penjualan_details', 'penjualan_id', 'layanan_id');
     }
 
+    public function penjualanPembayarans()
+    {
+        return $this->hasMany(PenjualanPembayaran::class, 'penjualan_id');
+    }
+
     public function totalHarga()
     {
         return $this->layanans->sum('harga');
     }
+
+    public function totalPembayaran()
+    {
+        return $this->penjualanPembayarans->sum('nominal');
+    }
+
+    public function statusPembayaran()
+    {
+        $totalHarga = $this->totalHarga();
+        $totalPembayaran = $this->penjualanPembayarans->sum('nominal');
+
+        if ($totalPembayaran >= $totalHarga) {
+            return 'Lunas';
+        } elseif ($totalPembayaran > 0) {
+            return 'Kurang';
+        } else {
+            return 'Belum Dibayar';
+        }
+    }
+
+    
 
     public function getValidationRules(): array
     {
