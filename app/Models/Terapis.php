@@ -11,6 +11,7 @@ class Terapis extends Model
     protected $table = 'terapis';
     protected $fillable = [
         'user_id',
+        'cabang_id',
         'name',
         'nik',
         'alamat',
@@ -22,6 +23,7 @@ class Terapis extends Model
 
     protected $casts = [
         'user_id' => 'integer',
+        'cabang_id' => 'integer',
         'created_by' => 'integer',
         'updated_by' => 'integer',
         'deleted_by' => 'integer',
@@ -75,6 +77,20 @@ class Terapis extends Model
                     'inTable' => false,
                     'inCreateForm' => false,
                     'inEditForm' => false,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'cabang_id',
+                    'data' => 'cabang.name',
+                    'display_value' => 'cabang.name',
+                    'type' => 'select',
+                    'validation' => 'nullable|exists:cabangs,id',
+                    'label' => 'Cabang',
+                    'options' => Cabang::all()->pluck('name', 'id')->toArray(),
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
                     'inShowPage' => true,
                 ],
                 [
@@ -148,9 +164,9 @@ class Terapis extends Model
                     'data' => 'keterangan',
                     'display_value' => 'keterangan',
                     'type' => 'text',
-                    'validation' => 'required|string|max:255',
+                    'validation' => 'nullable|string|max:255',
                     'label' => 'Keterangan',
-                    'required' => true,
+                    'required' => false,
                     'inTable' => true,
                     'inCreateForm' => true,
                     'inEditForm' => true,
@@ -197,10 +213,11 @@ class Terapis extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function cabangs()
+    public function cabang()
     {
-        return $this->belongsToMany(Cabang::class, 'cabang_terapis', 'terapis_id', 'cabang_id');
+        return $this->belongsTo(Cabang::class);
     }
+    
 
     public function getValidationRules(): array
     {

@@ -28,7 +28,7 @@ class TerapisController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = Terapis::query();
+            $objects = Terapis::with('cabang');
             
             return DataTables::of($objects)
                 ->addIndexColumn()

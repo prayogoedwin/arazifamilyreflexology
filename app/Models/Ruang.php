@@ -71,9 +71,9 @@ class Ruang extends Model
                     'label' => 'Cabang',
                     'options' => Cabang::all()->pluck('name', 'id')->toArray(),
                     'required' => true,
-                    'inTable' => false,
-                    'inCreateForm' => false,
-                    'inEditForm' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
                     'inShowPage' => true,
                 ],
                 [
