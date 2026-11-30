@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
             WilayahSeeder::class,
             LayananKategoriSeeder::class,
             LayananSeeder::class,
+
+            SettingSeeder::class,
         ]);
     }
 }

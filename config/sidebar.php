@@ -110,5 +110,12 @@ return [
         'permission' => ['view-penjualans'],
         'route' => 'penjualans.index',
     ],
+    [
+        'title' => 'Settings',
+        'icon' => 'fas-cog',
+        'route' => 'settings.index',
+        'active' => 'settings*',
+        'permission' => 'view-settings',
+    ]
     
 ];

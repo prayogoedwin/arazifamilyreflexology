@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CabangController;
+use App\Http\Controllers\PublicWeb;
 use App\Http\Controllers\Layanan\LayananController;
 use App\Http\Controllers\Layanan\LayananKategoriController;
 use App\Http\Controllers\PermissionController;
@@ -12,11 +13,10 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\Pelanggan\PelangganController;
 use App\Http\Controllers\Pelanggan\PelangganPoinController;
 use App\Http\Controllers\Penjualan\PenjualanController;
+use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return redirect()->route('dashboard');
-})->name('home');
+Route::get('/', [PublicWeb::class, 'index'])->name('home');
 
 
 Route::view('dashboard', 'dashboard')
@@ -145,6 +145,16 @@ Route::middleware(['auth'])->group(function () {
     Route::get('penjualans/{object}/edit', [PenjualanController::class, 'edit'])->name('penjualans.edit')->middleware('permission:edit-penjualans');
     Route::put('penjualans/{object}', [PenjualanController::class, 'update'])->name('penjualans.update')->middleware('permission:edit-penjualans');
     Route::delete('penjualans/{object}', [PenjualanController::class, 'destroy'])->name('penjualans.destroy')->middleware('permission:delete-penjualans');
+
+    //resource settings
+    Route::get('settings', [SettingController::class, 'index'])->name('settings.index')->middleware('permission:view-settings');
+    Route::get('settings/indexTable', [SettingController::class, 'indexTable'])->name('settings.indexTable')->middleware('permission:view-settings');
+    Route::get('settings/create', [SettingController::class, 'create'])->name('settings.create')->middleware('permission:create-settings');
+    Route::post('settings', [SettingController::class, 'store'])->name('settings.store')->middleware('permission:create-settings');
+    Route::get('settings/{object}', [SettingController::class, 'show'])->name('settings.show')->middleware('permission:show-settings');
+    Route::get('settings/{object}/edit', [SettingController::class, 'edit'])->name('settings.edit')->middleware('permission:edit-settings');
+    Route::put('settings/{object}', [SettingController::class, 'update'])->name('settings.update')->middleware('permission:edit-settings');
+    Route::delete('settings/{object}', [SettingController::class, 'destroy'])->name('settings.destroy')->middleware('permission:delete-settings');
 });
 
 require __DIR__.'/auth.php';

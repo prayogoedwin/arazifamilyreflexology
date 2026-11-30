@@ -19,9 +19,9 @@ class CabangSeeder extends Seeder
                 'no_telp' => '087879501118',
                 'kota' => 'Trayeman',
                 'alamat' => 'Jl. Anoa, Trayeman, dari lampu merah Pasar Trayeman ke Barat +- 300m',
-                'latitude' => -6.200000,
-                'longitude' => 106.816666,
-                'link_google_maps' => 'https://maps.google.com/?q=-6.200000,106.816666',
+                'latitude' => -6.962964281883818,
+                'longitude' => 109.13189754065311,
+                'link_google_maps' => 'https://maps.app.goo.gl/Mwxbrdh4GpoBe6C77',
                 
             ],
             [
@@ -29,9 +29,9 @@ class CabangSeeder extends Seeder
                 'no_telp' => '087727190937',
                 'kota' => 'Tegal',
                 'alamat' => 'Jl. Kompol Suprapto, Taman Sejahtera, Tegal',
-                'latitude' => -6.200000,
-                'longitude' => 106.816666,
-                'link_google_maps' => 'https://maps.google.com/?q=-6.200000,106.816666',
+                'latitude' => -6.874637399951733,
+                'longitude' => 109.12531127190569,
+                'link_google_maps' => 'https://maps.app.goo.gl/3o7rHnNNo5phbdcy6',
                 
             ],
             [
@@ -39,9 +39,9 @@ class CabangSeeder extends Seeder
                 'no_telp' => '081945350584',
                 'kota' => 'Slawi',
                 'alamat' => 'Jl. RA Kartini, Slawi, dari lampu merah Brigif 4 Dewa Ratna ke Selatan +- 30m',
-                'latitude' => -6.200000,
-                'longitude' => 106.816666,
-                'link_google_maps' => 'https://maps.google.com/?q=-6.200000,106.816666',
+                'latitude' => -6.996037797101245,
+                'longitude' => 109.13491942049357,
+                'link_google_maps' => 'https://maps.app.goo.gl/4SiYgGENTmFy267CA',
                 
             ],
         ];

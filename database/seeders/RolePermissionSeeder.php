@@ -87,6 +87,13 @@ class RolePermissionSeeder extends Seeder
             'create-penjualans',
             'edit-penjualans',
             'delete-penjualans',
+
+            //settings permissions
+            'view-settings',
+            'show-settings',
+            'create-settings',
+            'edit-settings',
+            'delete-settings',
         ];
 
         foreach ($permissions as $permissionName) {
