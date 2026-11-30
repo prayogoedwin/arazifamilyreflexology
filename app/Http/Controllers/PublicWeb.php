@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Setting;
 use App\Models\Cabang;
-use App\Models\layanan\Layanan;
+use App\Models\Layanan\Layanan;
 
 class PublicWeb extends Controller
 {
