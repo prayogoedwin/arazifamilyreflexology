@@ -15,6 +15,7 @@ class Terapis extends Model
         'nik',
         'alamat',
         'kode_terapis',
+        'status',
         'keterangan',
         'foto_url',
     ];
@@ -41,7 +42,7 @@ class Terapis extends Model
                 $model->updated_by = auth()->id();
             }
         });
-        
+
 
 
         static::deleting(function ($model) {
@@ -129,6 +130,20 @@ class Terapis extends Model
                     'inShowPage' => true,
                 ],
                 [
+                    'name' => 'status',
+                    'data' => 'status',
+                    'display_value' => 'status',
+                    'type' => 'enum',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Status',
+                    'options' => ['Ready', 'Not Ready', 'Prepare'],
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
                     'name' => 'keterangan',
                     'data' => 'keterangan',
                     'display_value' => 'keterangan',
@@ -154,7 +169,7 @@ class Terapis extends Model
                     'inEditForm' => false,
                     'inShowPage' => true,
                 ],
-                
+
             ]
         ];
     }
@@ -162,7 +177,7 @@ class Terapis extends Model
     //untuk keluaran api
     public function transformed()
     {
-        
+
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
@@ -171,6 +186,7 @@ class Terapis extends Model
             'nik' => $this->nik,
             'alamat' => $this->alamat,
             'kode_terapis' => $this->kode_terapis,
+            'status' => $this->status,
             'keterangan' => $this->keterangan,
             'foto_url' => $this->foto_url,
         ];

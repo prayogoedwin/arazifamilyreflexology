@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('nik');
             $table->string('alamat');
             $table->string('kode_terapis');
+            $table->string('status');
             $table->text('keterangan')->nullable();
             $table->string('foto_url')->nullable();
             $table->timestamps();

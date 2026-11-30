@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             LayananSeeder::class,
 
             SettingSeeder::class,
+            MaintenanceSeeder::class,
         ]);
     }
 }
