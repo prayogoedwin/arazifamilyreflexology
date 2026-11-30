@@ -94,6 +94,13 @@ class RolePermissionSeeder extends Seeder
             'create-settings',
             'edit-settings',
             'delete-settings',
+
+            //maintenance permissions
+            'view-maintenances',
+            'show-maintenances',
+            'create-maintenances',
+            'edit-maintenances',
+            'delete-maintenances',
         ];
 
         foreach ($permissions as $permissionName) {

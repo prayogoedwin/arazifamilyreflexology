@@ -116,6 +116,13 @@ return [
         'route' => 'settings.index',
         'active' => 'settings*',
         'permission' => 'view-settings',
+    ],
+    [
+        'title' => 'Maintenance',
+        'icon' => 'fas-tools',
+        'route' => 'maintenances.index',
+        'active' => 'maintenances*',
+        'permission' => 'view-maintenances',
     ]
     
 ];

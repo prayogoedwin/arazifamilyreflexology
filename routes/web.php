@@ -16,7 +16,7 @@ use App\Http\Controllers\Penjualan\PenjualanController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [PublicWeb::class, 'index'])->name('home');
+Route::get('/', [PublicWeb::class, 'index'])->name('home')->middleware('maintenance');
 
 
 Route::view('dashboard', 'dashboard')
@@ -25,6 +25,12 @@ Route::view('dashboard', 'dashboard')
 
 Route::middleware(['auth'])->group(function () {
     Route::get('api-token', [UserController::class, 'getApiToken'])->name('api-token');
+
+    //maintenance routes
+    Route::get('maintenances', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');
+    Route::get('maintenances/indexTable', [\App\Http\Controllers\MaintenanceController::class, 'indexTable'])->name('maintenances.indexTable')->middleware('permission:view-maintenances');
+    Route::get('maintenances/setMaintenance', [\App\Http\Controllers\MaintenanceController::class, 'setMaintenance'])->name('maintenances.setMaintenance')->middleware('permission:edit-maintenances');
+    Route::get('maintenances/setNormal', [\App\Http\Controllers\MaintenanceController::class, 'setNormal'])->name('maintenances.setNormal')->middleware('permission:edit-maintenances');
 
     Route::get('settings/profile', [Settings\ProfileController::class, 'edit'])->name('settings.profile.edit');
     Route::put('settings/profile', [Settings\ProfileController::class, 'update'])->name('settings.profile.update');
