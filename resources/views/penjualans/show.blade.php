@@ -31,6 +31,10 @@
                 <x-button type="primary">{{ __('Cetak Order') }}</x-button>
             </a>
 
+            <a href="{{ $printWA }}" target="_blank" rel="noopener noreferrer">
+                <x-button type="primary">{{ __('Cetak WA') }}</x-button>
+            </a>
+
             <a href="{{ route($table . '.index') }}">
                 <x-button type="secondary">{{ __('Kembali') }}</x-button>
             </a>
@@ -51,6 +55,10 @@
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Customer</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan->name }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">No. HP</label>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan->no_telp }}</div>
                         </div>
 
                         <div>
@@ -103,9 +111,9 @@
                             </div>
                         </div>
 
-                        
 
-                        
+
+
                     </div>
                 </div>
 
@@ -134,7 +142,7 @@
                                 <td class="px-4 py-3 text-center">
                                     {{ $detail->harga }}
                                 </td>
-                                
+
                             </tr>
                             @endforeach
                         </tbody>

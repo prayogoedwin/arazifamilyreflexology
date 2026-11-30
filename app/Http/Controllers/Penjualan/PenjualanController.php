@@ -29,7 +29,7 @@ class PenjualanController extends Controller
         return view('dynamiccrud.index', $structure);
     }
 
-    
+
 
     public function indexTable(Request $request)
     {
@@ -76,6 +76,72 @@ class PenjualanController extends Controller
 
     public function show(Penjualan $object)
     {
+        $structure = $object->structure();
+        $data = $object;
+
+        $printWA = $this->generateWaUrl($object);
+
+        return view('penjualans.show', array_merge($structure, ['data' => $data, 'penjualan' => $object, 'printWA' => $printWA]));
+    }
+
+    private function generateWaUrl(Penjualan $penjualan)
+    {
+        $noTelp = $penjualan->pelanggan->no_telp ?? '';
+
+        // Normalisasi nomor telepon ke format internasional 62
+        $noTelp = preg_replace('/[^0-9]/', '', $noTelp);
+
+        if (str_starts_with($noTelp, '0')) {
+            $noTelp = '62' . substr($noTelp, 1);
+        } elseif (str_starts_with($noTelp, '8')) {
+            $noTelp = '62' . $noTelp;
+        }
+
+        $pesan = "INVOICE ORDER\n";
+        $pesan .= "====================\n";
+        $pesan .= "No Invoice: {$penjualan->no_invoice}\n";
+        $pesan .= "Customer: {$penjualan->pelanggan->name}\n";
+        $pesan .= "Tanggal: {$penjualan->created_at->format('d/m/Y')}\n";
+        // $pesan .= "Status: {$penjualan->status}\n";
+
+        if ($penjualan->start_at) {
+            $pesan .= "Mulai: {$penjualan->start_at->format('d/m/Y H:i')}\n";
+        }
+
+        if ($penjualan->end_at) {
+            $pesan .= "Selesai: {$penjualan->end_at->format('d/m/Y H:i')}\n";
+        }
+
+        $pesan .= "====================\n";
+        $pesan .= "DETAIL LAYANAN\n";
+
+        foreach ($penjualan->layanans as $detail) {
+            $pesan .= "\n";
+            $pesan .= ($detail->layananKategori?->name ?? '-') . "\n";
+            $pesan .= $detail->name . "\n";
+            $pesan .= "Rp " . number_format($detail->harga, 0, ',', '.') . "\n";
+        }
+
+        $pesan .= "\n====================\n";
+        $pesan .= "Total: Rp " . number_format($penjualan->totalHarga(), 0, ',', '.') . "\n";
+
+        if ($penjualan->dp_amount) {
+            $pesan .= "DP: Rp " . number_format($penjualan->dp_amount, 0, ',', '.') . "\n";
+        }
+
+        if ($penjualan->keterangan) {
+            $pesan .= "Keterangan: {$penjualan->keterangan}\n";
+        }
+
+        $pesan .= "\nTerima kasih telah melakukan pemesanan.";
+
+        $waUrl = "https://wa.me/{$noTelp}?text=" . urlencode($pesan);
+
+        return $waUrl;
+    }
+
+    public function cetak(Penjualan $object)
+    {
         $penjualan = $object;
 
         $pdf = Pdf::loadView('exports.nota', compact('penjualan'))
@@ -83,13 +149,6 @@ class PenjualanController extends Controller
 
         // Stream untuk melihat di browser, atau download() untuk langsung unduh
         return $pdf->download('Nota-' . $penjualan->no_invoice . '.pdf');
-    }
-
-    public function cetak(Penjualan $object)
-    {
-        $structure = $object->structure();
-        $data = $object;
-        return view('penjualans.cetak', array_merge($structure, ['data' => $data, 'penjualan' => $object]));
     }
 
     public function create()
@@ -121,7 +180,7 @@ class PenjualanController extends Controller
             ...$this->model->getValidationRules(),
 
             'details' => ['required', 'array', 'min:1'],
-            
+
         ]);
 
         // dd($validatedData);
@@ -138,9 +197,6 @@ class PenjualanController extends Controller
             $penjualan->details()->createMany(
                 $validatedData['details']
             );
-
-
-            
         });
 
         return redirect()->route('penjualans.index')->with('success', 'Penjualan created successfully.');
@@ -195,8 +251,6 @@ class PenjualanController extends Controller
             $penjualan->details()->createMany(
                 $validatedData['details']
             );
-
-            
         });
 
         return redirect()->route('penjualans.index')->with('success', 'Penjualan updated successfully.');

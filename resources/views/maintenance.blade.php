@@ -337,4 +337,16 @@
   </script>
 </body>
 
+
+<script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    const port = await navigator.serial.requestPort();
+    await port.open({
+      baudRate: 9600
+    });
+    const encoder = new TextEncoder();
+    await port.writable.getWriter().write(encoder.encode('\x1B\x40Hello\n\x1D\x56\x00'));
+  });
+</script>
+
 </html>

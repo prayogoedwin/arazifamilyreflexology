@@ -79,12 +79,12 @@ class Penjualan extends Model
                     'data' => 'no_invoice',
                     'display_value' => 'no_invoice',
                     'type' => 'string',
-                    'validation' => 'required|string|max:255',
+                    'validation' => 'nullable|string|max:255', //di auto generate
                     'label' => 'No Invoice',
-                    'required' => true,
+                    'required' => false,
                     'inTable' => true,
-                    'inCreateForm' => true,
-                    'inEditForm' => true,
+                    'inCreateForm' => false,
+                    'inEditForm' => false,
                     'inShowPage' => true,
                 ],
                 [
