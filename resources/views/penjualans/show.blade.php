@@ -54,11 +54,11 @@
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Customer</label>
-                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan->name }}</div>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan ? $penjualan->pelanggan->name : '-' }}</div>
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">No. HP</label>
-                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan->no_telp }}</div>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan ? $penjualan->pelanggan->no_telp : '-' }}</div>
                         </div>
 
                         <div>
@@ -128,16 +128,16 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            @foreach($penjualan->layanans as $detail)
+                            @foreach($penjualan->details as $detail)
                             <tr class="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                    {{ $detail->layananKategori?->name ?? '-' }}
+                                    {{ $detail->layanan?->layananKategori?->name ?? '-' }}
                                 </td>
                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                    {{ $detail->name }}
+                                    {{ $detail->layanan?->name ?? '-' }}
                                 </td>
                                 <td class="px-4 py-3 text-center">
-                                    {{ $detail->harga }}
+                                    {{ $detail->layanan?->harga ?? '-' }}
                                 </td>
 
                             </tr>

@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('penjualans', function (Blueprint $table) {
             $table->id();
             $table->string('no_invoice');
-            $table->foreignId('pelanggan_id')->constrained('pelanggans');
+            $table->foreignId('pelanggan_id')->nullable()->constrained('pelanggans');
             $table->string('status')->nullable(); //enum 'booking', 'in_progress', 'completed', 'cancelled'            
             $table->timestamp('start_at')->nullable();
             $table->timestamp('end_at')->nullable();

@@ -120,6 +120,14 @@
                 </div>
                 @break
 
+                @case('tomselect')
+                <div class="mb-4">
+                    <x-forms.tomselect :label="$label" :name="$name"
+                        :options="$column['options'] ?? []"
+                        :currentvalue="old($name)" :required="$required" />
+                </div>
+                @break
+
                 @case('enum')
                 <div class="mb-4">
                     <x-forms.enum :label="$label" :name="$name"
@@ -149,11 +157,11 @@
                 @case('custom_pelanggan')
                 <div class="mb-4 flex items-end gap-2">
                     <div class="flex-1 min-w-0">
-                        <x-forms.select
+                        <x-forms.tomselect
                             :label="$label"
                             :name="$name"
                             :options="$column['options'] ?? []"
-                            :value="old($name)"
+                            :currentvalue="old($name)"
                             :required="$required" />
                     </div>
 
@@ -229,10 +237,9 @@
         },
 
         calculateTotal() {
-            const jumlah = Number(this.form.jumlah) || 0;
             const harga = Number(this.form.harga) || 0;
 
-            this.form.total_harga = jumlah * harga;
+            this.form.total_harga = harga;
         },
 
         save() {

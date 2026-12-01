@@ -116,7 +116,7 @@
                 <div class="mb-4">
                     <x-forms.enum :label="$label" :name="$name"
                         :options="$column['options'] ?? []"
-                        :value="$current" :required="$required" />
+                        :currentvalue="$current" :required="$required" />
                 </div>
                 @break
 
@@ -144,6 +144,25 @@
                 </div>
                 @break
 
+                @case('custom_pelanggan')
+                <div class="mb-4 flex items-end gap-2">
+                    <div class="flex-1 min-w-0">
+                        <x-forms.tomselect
+                            :label="$label"
+                            :name="$name"
+                            :options="$column['options'] ?? []"
+                            :currentvalue="old($name,$data->{$name} ?? '')"
+                            :required="$required" />
+                    </div>
+
+                    <a
+                        href="{{ route('pelanggans.create') }}"
+                        class="shrink-0 px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                        + {{ __('Tambah Pelanggan') }}
+                    </a>
+                </div>
+                @break
+
                 @default
                 {{-- string / text --}}
                 <div class="mb-4">
@@ -159,42 +178,35 @@
         items: @js(
             $data->details->map(fn ($detail) => [
                 'id' => $detail->id,
-                'emas_asal' => (string) $detail->emas_asal,
-                'kadar' => $detail->kadar,
-                'satuan' => $detail->satuan,
-                'jumlah' => $detail->jumlah,
-                'harga_per_satuan' => $detail->harga_per_satuan,
-                'total_harga' => $detail->total_harga,
+                'pilih_layanan' =>  $detail->layanan_id,
+                'name' => $detail->layanan->name,
+                'harga' => $detail->layanan->harga,
+                'layanan_id' => $detail->layanan_id,
+                
+                'total_harga' => $detail->layanan->harga,
             ])->values(),
         ),
         modal: false,
         editingIndex: null,
 
-        asalEmasData: @js($asal_emas_data ?? []),
+
+        layananData: @js($layanan_data ?? []),
 
         form: {
-            pilih_emas: '',
-            emas_asal: '',
-            kadar: '',
-            satuan: '',
-            jumlah: '',
-            harga_per_satuan: '',
-            total_harga: '',
+            pilih_layanan: '',
         },
 
         resetForm() {
             this.form = {
-                pilih_emas: '',
-                emas_asal: '',
-                kadar: '',
-                satuan: '',
-                jumlah: '',
-                harga_per_satuan: '',
-                total_harga: '',
+                pilih_layanan: '',
+                
             };
         },
 
         openCreate() {
+            console.log(this.items)
+
+
             this.editingIndex = null;
             this.resetForm();
             this.modal = true;
@@ -206,41 +218,38 @@
             this.modal = true;
         },
 
-        selectAsalEmas() {
-            const data = this.asalEmasData[this.form.pilih_emas];
+        selectLayanan() {
+            const data = this.layananData[this.form.pilih_layanan];
 
             if (!data) {
-                this.form.emas_asal = '';
-                this.form.kadar = 0;
-                this.form.satuan = '';
-                this.form.jumlah = 0;
-                this.form.harga_per_satuan = 0;
+                this.form.name = '';
+                this.form.harga = 0;
                 this.form.total_harga = 0;
                 return;
             }
 
-            this.form.emas_asal = data.emas_asal;
-            this.form.kadar = data.kadar;
-            this.form.satuan = data.satuan;
-            this.form.harga_per_satuan = data.harga_per_satuan;
+            this.form.name = data.name;
+            this.form.harga = data.harga;
+            this.form.layanan_id = this.form.pilih_layanan;
 
             this.calculateTotal();
         },
 
         calculateTotal() {
-            const jumlah = Number(this.form.jumlah) || 0;
-            const harga = Number(this.form.harga_per_satuan) || 0;
+            const harga = Number(this.form.harga) || 0;
 
-            this.form.total_harga = jumlah * harga;
+            this.form.total_harga = harga;
         },
 
         save() {
-            if (!this.form.pilih_emas) {
-                alert('Silakan pilih  Emas.');
+            if (!this.form.pilih_layanan) {
+                alert('Silakan pilih  Layanan.');
                 return;
             }
 
             const item = { ...this.form };
+
+            console.log(item);
 
             if (this.editingIndex !== null) {
                 this.items.splice(this.editingIndex, 1, item);
@@ -288,12 +297,8 @@
                         <table class="w-full text-sm">
                             <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
-                                    <th class="p-3 text-left">Asal Emas</th>
-                                    <th class="p-3 text-left">Kadar</th>
-                                    <th class="p-3 text-left">Satuan</th>
-                                    <th class="p-3 text-left">Jumlah</th>
-                                    <th class="p-3 text-left">Harga per Satuan</th>
-                                    <th class="p-3 text-left">Total Harga</th>
+                                    <th class="p-3 text-left">Layanan</th>
+                                    <th class="p-3 text-left">Harga</th>
                                     <th class="p-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -301,48 +306,22 @@
                             <tbody>
                                 <template x-for="(item, index) in items" :key="index">
                                     <tr class="border-t dark:border-gray-700">
+                                        <input type="hidden"
+                                            :name="`details[${index}][layanan_id]`"
+                                            :value="item.layanan_id">
+
 
                                         <td class="p-3">
-                                            <span x-text="item.emas_asal"></span>
-                                            <input type="hidden"
-                                                :name="`details[${index}][emas_asal]`"
-                                                :value="item.emas_asal">
+                                            <span x-text="item.name"></span>
+
                                         </td>
 
                                         <td class="p-3">
-                                            <span x-text="item.kadar"></span>
-                                            <input type="hidden"
-                                                :name="`details[${index}][kadar]`"
-                                                :value="item.kadar">
+                                            <span x-text="item.harga"></span>
+
                                         </td>
 
-                                        <td class="p-3">
-                                            <span x-text="item.satuan"></span>
-                                            <input type="hidden"
-                                                :name="`details[${index}][satuan]`"
-                                                :value="item.satuan">
-                                        </td>
 
-                                        <td class="p-3">
-                                            <span x-text="item.jumlah"></span>
-                                            <input type="hidden"
-                                                :name="`details[${index}][jumlah]`"
-                                                :value="item.jumlah">
-                                        </td>
-
-                                        <td class="p-3">
-                                            <span x-text="formatNumber(item.harga_per_satuan)"></span>
-                                            <input type="hidden"
-                                                :name="`details[${index}][harga_per_satuan]`"
-                                                :value="item.harga_per_satuan">
-                                        </td>
-
-                                        <td class="p-3">
-                                            <span x-text="formatNumber(item.total_harga)"></span>
-                                            <input type="hidden"
-                                                :name="`details[${index}][total_harga]`"
-                                                :value="item.total_harga">
-                                        </td>
 
                                         <td class="p-3 text-center whitespace-nowrap">
                                             <button
@@ -363,7 +342,7 @@
                                 </template>
 
                                 <tr x-show="items.length === 0">
-                                    <td colspan="7" class="p-5 text-center text-gray-500">
+                                    <td colspan="3" class="p-5 text-center text-gray-500">
                                         Belum ada detail pembelian.
                                     </td>
                                 </tr>
@@ -372,7 +351,7 @@
                             {{-- Grand Total --}}
                             <tfoot class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
-                                    <td colspan="5" class="p-3 text-right font-semibold">
+                                    <td colspan="2" class="p-3 text-right font-semibold">
                                         Grand Total
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
@@ -397,19 +376,19 @@
                                 class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100"
                                 x-text="editingIndex !== null ? 'Edit Detail Pembelian' : 'Tambah Detail Pembelian'"></h3>
 
-                            {{-- Pilih Emas --}}
+                            {{-- Pilih Layanan --}}
                             <div class="mb-4">
                                 <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Pilih Emas
+                                    Pilih Layanan
                                 </label>
 
                                 <select
-                                    x-model="form.pilih_emas"
-                                    @change="selectAsalEmas()"
+                                    x-model="form.pilih_layanan"
+                                    @change="selectLayanan()"
                                     class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="">Pilih Asal Emas</option>
+                                    <option value="">Pilih Layanan</option>
 
-                                    @foreach ($asal_emas_options as $key => $value)
+                                    @foreach ($layanan_options as $key => $value)
                                     <option value="{{ $key }}">
                                         {{ $value }}
                                     </option>
@@ -417,82 +396,8 @@
                                 </select>
                             </div>
 
-                            {{-- Kadar --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Asal Emas
-                                </label>
 
-                                <input
-                                    type="text"
-                                    x-model="form.emas_asal"
-                                    readonly
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            </div>
-                            {{-- Kadar --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Kadar
-                                </label>
 
-                                <input
-                                    type="text"
-                                    x-model="form.kadar"
-                                    readonly
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            </div>
-
-                            {{-- Satuan --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Satuan
-                                </label>
-
-                                <input
-                                    type="text"
-                                    x-model="form.satuan"
-                                    readonly
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            </div>
-
-                            {{-- Jumlah --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Jumlah
-                                </label>
-
-                                <input
-                                    type="text"
-                                    x-model="form.jumlah"
-                                    @change="form.total_harga = form.jumlah * form.harga_per_satuan"
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            </div>
-
-                            {{-- Harga per Satuan --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Harga per Satuan
-                                </label>
-
-                                <input
-                                    type="text"
-                                    x-model="form.harga_per_satuan"
-                                    readonly
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                            </div>
-
-                            {{-- Total Harga --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Total Harga
-                                </label>
-
-                                <input
-                                    type="text"
-                                    :value="formatNumber(form.total_harga)"
-                                    readonly
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-100 dark:bg-gray-700 dark:border-gray-600 dark:text-white font-semibold">
-                            </div>
 
                             {{-- Modal Actions --}}
                             <div class="flex justify-end gap-3 mt-6">
@@ -513,6 +418,8 @@
                         </div>
                     </div>
                 </div>
+
+                
 
                 <div class="flex gap-3 mt-6">
                     <x-button type="primary">{{ __('Update') }}</x-button>

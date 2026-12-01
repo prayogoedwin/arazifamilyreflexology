@@ -89,10 +89,10 @@ class Penjualan extends Model
                     'data' => 'pelanggan.name',
                     'display_value' => 'pelanggan.name',
                     'type' => 'custom_pelanggan',
-                    'validation' => 'required|exists:pelanggans,id',
+                    'validation' => 'nullable|exists:pelanggans,id',
                     'label' => 'Pelanggan',
                     'options' => \App\Models\Pelanggan\Pelanggan::all()->pluck('name', 'id')->toArray(),
-                    'required' => true,
+                    'required' => false,
                     'inTable' => true,
                     'inCreateForm' => true,
                     'inEditForm' => true,
@@ -198,7 +198,10 @@ class Penjualan extends Model
 
     public function totalHarga()
     {
-        return $this->layanans->sum('harga');
+        //tetap lewat relasi details
+        return $this->details->sum(function ($detail) {
+            return $detail->layanan ? $detail->layanan->harga : 0;
+        });
     }
 
     public function totalPembayaran()

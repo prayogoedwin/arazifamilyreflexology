@@ -80,7 +80,8 @@ class PenjualanController extends Controller
     public function show(Penjualan $object)
     {
         $structure = $object->structure();
-        $data = $object;
+        $data = $object->load('pelanggan', 'layanans', 'details');
+        // dd($data);
 
         $printWA = $this->generateWaUrl($object);
 
@@ -89,7 +90,7 @@ class PenjualanController extends Controller
 
     private function generateWaUrl(Penjualan $penjualan)
     {
-        $noTelp = $penjualan->pelanggan->no_telp ?? '';
+        $noTelp = $penjualan->pelanggan ? $penjualan->pelanggan->no_telp : '';
 
         // Normalisasi nomor telepon ke format internasional 62
         $noTelp = preg_replace('/[^0-9]/', '', $noTelp);
@@ -103,7 +104,9 @@ class PenjualanController extends Controller
         $pesan = "INVOICE ORDER\n";
         $pesan .= "====================\n";
         $pesan .= "No Invoice: {$penjualan->no_invoice}\n";
-        $pesan .= "Customer: {$penjualan->pelanggan->name}\n";
+        if ($penjualan->pelanggan) {
+            $pesan .= "Customer: {$penjualan->pelanggan->name}\n";
+        }
         $pesan .= "Tanggal: {$penjualan->created_at->format('d/m/Y')}\n";
         // $pesan .= "Status: {$penjualan->status}\n";
 
@@ -229,7 +232,7 @@ class PenjualanController extends Controller
         return redirect()->route('penjualans.index')->with('success', 'Penjualan created successfully.');
     }
 
-    public function edit(Penjualan $penjualan)
+    public function edit(Penjualan $object)
     {
         $structure = (new Penjualan())->structure();
         $layanans = Layanan::query()->with('layananKategori')->get();
@@ -248,10 +251,10 @@ class PenjualanController extends Controller
         }
 
 
-        return view('penjualans.edit', array_merge($structure, ['layanan_options' => $layanan_options, 'layanan_data' => $layanan_data, 'penjualan' => $penjualan]));
+        return view('penjualans.edit', array_merge($structure, ['layanan_options' => $layanan_options, 'layanan_data' => $layanan_data, 'data' => $object]));
     }
 
-    public function update(Request $request, Penjualan $penjualan)
+    public function update(Request $request, Penjualan $object)
     {
 
         $validatedData = $request->validate([
@@ -261,21 +264,21 @@ class PenjualanController extends Controller
         ]);
 
 
-        DB::transaction(function () use ($validatedData, $penjualan) {
+        DB::transaction(function () use ($validatedData, $object) {
 
 
 
             // Simpan data pembelian
-            $penjualan->update(
+            $object->update(
                 collect($validatedData)->except('details')->toArray()
             );
-            $penjualan = $penjualan->fresh();
+            $object = $object->fresh();
 
             //hapus detail pembelian lama jika ada
-            $penjualan->details()->delete();
+            $object->details()->delete();
 
             // Simpan semua detail pembelian
-            $penjualan->details()->createMany(
+            $object->details()->createMany(
                 $validatedData['details']
             );
         });
@@ -283,9 +286,9 @@ class PenjualanController extends Controller
         return redirect()->route('penjualans.index')->with('success', 'Penjualan updated successfully.');
     }
 
-    public function destroy(Penjualan $penjualan)
+    public function destroy(Penjualan $object)
     {
-        $penjualan->delete();
+        $object->delete();
         return redirect()->route('penjualans.index')->with('success', 'Penjualan deleted successfully.');
     }
 }
