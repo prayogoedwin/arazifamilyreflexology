@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CabangController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PublicWeb;
 use App\Http\Controllers\Layanan\LayananController;
 use App\Http\Controllers\Layanan\LayananKategoriController;
@@ -19,12 +20,12 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [PublicWeb::class, 'index'])->name('home')->middleware('maintenance');
 
 
-Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+
 
 Route::middleware(['auth'])->group(function () {
     Route::get('api-token', [UserController::class, 'getApiToken'])->name('api-token');
+
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     //maintenance routes
     Route::get('maintenances', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');
