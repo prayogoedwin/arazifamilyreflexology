@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Penjualan;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cabang;
 use App\Models\Layanan\Layanan;
 use App\Models\Penjualan\Penjualan;
 use Illuminate\Http\Request;
@@ -23,11 +24,58 @@ class PenjualanController extends Controller
     }
 
 
-    public function index()
+    public function index(Request $request)
     {
-        $structure = (new Penjualan())->structure();
 
-        return view('penjualans.index', $structure);
+        // Cek session
+        if (session()->has('selected_cabang_id')) {
+
+            //validasi session caban
+            $user = auth()->user();
+            if ($user->hasRole('kasir') && ! $user->cabangs()->where('id', session('selected_cabang_id'))->exists()) {
+                return redirect()->route('penjualans.pilihCabang')->with('error', 'Anda tidak memiliki akses ke cabang ini.');
+            }
+
+
+
+            $structure = (new Penjualan())->structure();
+            return view('penjualans.index', $structure);
+        }
+
+        return redirect()->route('penjualans.pilihCabang');
+    }
+
+    public function pilihCabang()
+    {
+        $cabangs = Cabang::all();
+        return view('penjualans.pilihcabang', compact('cabangs'));
+    }
+
+    // Proses simpan pilihan toko ke session
+    public function simpanPilihanCabang(Request $request)
+    {
+        $request->validate([
+            'cabang_id' => 'required|exists:cabangs,id'
+        ]);
+
+        $cabang = Cabang::find($request->cabang_id);
+
+        // Simpan ke session
+        session([
+            'selected_cabang_id' => $cabang->id,
+            'selected_cabang_nama' => $cabang->name,
+            'selected_cabang_data' => $cabang
+        ]);
+
+
+
+        return to_route('penjualans.index')->with('status', 'Berhasil memilih cabang: ' . $cabang->name);
+    }
+
+    public function exitCabang()
+    {
+        session()->forget(['selected_cabang_id', 'selected_cabang_nama', 'selected_cabang_data']);
+        return to_route('penjualans.pilihCabang')->with('status', 'Berhasil keluar dari cabang.');
     }
 
 
@@ -35,19 +83,20 @@ class PenjualanController extends Controller
     public function indexTable(Request $request)
     {
         if (request()->ajax()) {
+            
+            $selectedCabangId = session('selected_cabang_id');
 
-
-            $penjualans = Penjualan::query()->with('pelanggan');
+            $penjualans = Penjualan::query()->with('pelanggan')->where('cabang_id', $selectedCabangId);
 
             //apply filters based on request parameters
-            if($request->filled(['startdate','enddate'])) {
+            if ($request->filled(['startdate', 'enddate'])) {
                 $start = Carbon::parse($request->startdate)->toDateString();
                 $end   = Carbon::parse($request->enddate)->toDateString();
 
                 $penjualans->whereBetween('created_at', [$start, $end]);
             }
-            
-            if($request->filled('status')) {
+
+            if ($request->filled('status')) {
                 $penjualans->where('status', $request->status);
             }
 
@@ -211,6 +260,8 @@ class PenjualanController extends Controller
 
     public function store(Request $request)
     {
+        $selectedCabangId = session('selected_cabang_id');
+        $request->merge(['cabang_id' => $selectedCabangId]);
 
         $validatedData = $request->validate([
             ...$this->model->getValidationRules(),
@@ -269,7 +320,9 @@ class PenjualanController extends Controller
 
     public function update(Request $request, Penjualan $object)
     {
-
+        $selectedCabangId = session('selected_cabang_id');
+        $request->merge(['cabang_id' => $selectedCabangId]);
+        
         $validatedData = $request->validate([
             ...$this->model->getValidationRules(),
             'details' => ['required', 'array', 'min:1'],

@@ -15,6 +15,7 @@ use App\Http\Controllers\Pelanggan\PelangganController;
 use App\Http\Controllers\Pelanggan\PelangganPoinController;
 use App\Http\Controllers\Penjualan\PenjualanController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicWeb::class, 'index'])->name('home')->middleware('maintenance');
@@ -144,6 +145,11 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('layanan-kategoris/{object}', [LayananKategoriController::class, 'destroy'])->name('layanan-kategoris.destroy')->middleware('permission:delete-layanan-kategoris');
 
     //resource penjualan
+    Route::get('penjualans/pilih-cabang', [PenjualanController::class, 'pilihCabang'])->name('penjualans.pilihCabang')->middleware('permission:view-penjualans');
+    Route::post('penjualans/simpan-cabang', [PenjualanController::class, 'simpanPilihanCabang'])->name('penjualans.simpancabang')->middleware('permission:view-penjualans');
+    Route::post('penjualans/exit-cabang', [PenjualanController::class, 'exitCabang'])->name('penjualans.exit-cabang')->middleware('permission:view-penjualans');
+
+
     Route::get('penjualans', [PenjualanController::class, 'index'])->name('penjualans.index')->middleware('permission:view-penjualans');
     Route::get('penjualans/indexTable', [PenjualanController::class, 'indexTable'])->name('penjualans.indexTable')->middleware('permission:view-penjualans');
     Route::get('penjualans/create', [PenjualanController::class, 'create'])->name('penjualans.create')->middleware('permission:create-penjualans');
@@ -155,6 +161,21 @@ Route::middleware(['auth'])->group(function () {
     Route::put('penjualans/{object}', [PenjualanController::class, 'update'])->name('penjualans.update')->middleware('permission:edit-penjualans');
     Route::delete('penjualans/{object}', [PenjualanController::class, 'destroy'])->name('penjualans.destroy')->middleware('permission:delete-penjualans');
 
+    //resource task dashboard
+    Route::get('tasks-dashboard', [TaskController::class, 'dashboard'])->name('tasks-dashboard')->middleware('permission:view-tasks');
+    Route::get('tasks-dashboard/calendar-data', [TaskController::class, 'calendarData'])->name('tasks-dashboard.calendar-data')->middleware('permission:view-tasks');
+    Route::get('tasks-dashboard/timeline-data', [TaskController::class, 'timelineData'])->name('tasks-dashboard.timeline-data')->middleware('permission:view-tasks');
+
+    //resource task
+    Route::get('tasks', [TaskController::class, 'index'])->name('tasks.index')->middleware('permission:view-tasks');
+    Route::get('tasks/indexTable', [TaskController::class, 'indexTable'])->name('tasks.indexTable')->middleware('permission:view-tasks');
+    Route::get('tasks/create', [TaskController::class, 'create'])->name('tasks.create')->middleware('permission:create-tasks');
+    Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store')->middleware('permission:create-tasks');
+    Route::get('tasks/{object}', [TaskController::class, 'show'])->name('tasks.show')->middleware('permission:show-tasks');
+    Route::get('tasks/{object}/edit', [TaskController::class, 'edit'])->name('tasks.edit')->middleware('permission:edit-tasks');
+    Route::put('tasks/{object}', [TaskController::class, 'update'])->name('tasks.update')->middleware('permission:edit-tasks');
+    Route::delete('tasks/{object}', [TaskController::class, 'destroy'])->name('tasks.destroy')->middleware('permission:delete-tasks');
+
     //resource settings
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index')->middleware('permission:view-settings');
     Route::get('settings/indexTable', [SettingController::class, 'indexTable'])->name('settings.indexTable')->middleware('permission:view-settings');
@@ -164,6 +185,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/{object}/edit', [SettingController::class, 'edit'])->name('settings.edit')->middleware('permission:edit-settings');
     Route::put('settings/{object}', [SettingController::class, 'update'])->name('settings.update')->middleware('permission:edit-settings');
     Route::delete('settings/{object}', [SettingController::class, 'destroy'])->name('settings.destroy')->middleware('permission:delete-settings');
+
+
 });
 
 require __DIR__.'/auth.php';

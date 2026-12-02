@@ -101,6 +101,13 @@ class RolePermissionSeeder extends Seeder
             'create-maintenances',
             'edit-maintenances',
             'delete-maintenances',
+
+            //task permissions
+            'view-tasks',
+            'show-tasks',
+            'create-tasks',
+            'edit-tasks',
+            'delete-tasks',
         ];
 
         foreach ($permissions as $permissionName) {
@@ -117,35 +124,39 @@ class RolePermissionSeeder extends Seeder
         $superAdminRole->permissions()->sync(Permission::all());
         $ownerRole->permissions()->sync(Permission::all());
 
+        //orders only
         $adminRole->permissions()->sync(
             Permission::whereIn('name', [
-                'view-users', 'show-users',
-                'view-roles', 'show-roles',
-                'view-permissions', 'show-permissions'
+                //penjualan permissions
+                'view-penjualans',
+                'show-penjualans',
+                'create-penjualans',
+                'edit-penjualans',
+                'delete-penjualans',
+
             ])->pluck('id')
         );
 
         $kasirRole->permissions()->sync(
             Permission::whereIn('name', [
-                'view-users', 'show-users',
-                'view-roles', 'show-roles',
-                'view-permissions', 'show-permissions'
+                //penjualan permissions
+                'view-penjualans',
+                'show-penjualans',
+                'create-penjualans',
+                'edit-penjualans',
+                'delete-penjualans',
             ])->pluck('id')
         );
-        
+
         $terapisRole->permissions()->sync(
             Permission::whereIn('name', [
-                'view-users', 'show-users',
-                'view-roles', 'show-roles',
-                'view-permissions', 'show-permissions'
+                
             ])->pluck('id')
         );
 
         $customerRole->permissions()->sync(
             Permission::whereIn('name', [
-                'view-users', 'show-users',
-                'view-roles', 'show-roles',
-                'view-permissions', 'show-permissions'
+                
             ])->pluck('id')
         );
 
@@ -158,7 +169,7 @@ class RolePermissionSeeder extends Seeder
         );
 
         $superAdmin->roles()->sync([$superAdminRole->id]);
-        
+
         $owner = User::firstOrCreate(
             ['email' => 'owner@example.com'],
             [
@@ -177,14 +188,34 @@ class RolePermissionSeeder extends Seeder
         );
         $admin->roles()->sync([$adminRole->id]);
 
-        $kasir = User::firstOrCreate(
-            ['email' => 'kasir@example.com'],
+        $kasirCabangA = User::firstOrCreate(
+            ['email' => 'kasircabanga@example.com'],
             [
-                'name' => 'Kasir',
+                'name' => 'Kasir Cabang A',
                 'password' => Hash::make('password'),
             ]
         );
-        $kasir->roles()->sync([$kasirRole->id]);
+        $kasirCabangA->roles()->sync([$kasirRole->id]);
+        
+
+        $kasirCabangB = User::firstOrCreate(
+            ['email' => 'kasircabangb@example.com'],
+            [
+                'name' => 'Kasir Cabang B',
+                'password' => Hash::make('password'),
+            ]
+        );
+        $kasirCabangB->roles()->sync([$kasirRole->id]);
+        
+
+        $kasirCabangC = User::firstOrCreate(
+            ['email' => 'kasircabangc@example.com'],
+            [
+                'name' => 'Kasir Cabang C',
+                'password' => Hash::make('password'),
+            ]
+        );
+        $kasirCabangC->roles()->sync([$kasirRole->id]);
 
         $terapis = User::firstOrCreate(
             ['email' => 'terapis@example.com'],

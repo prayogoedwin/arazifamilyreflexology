@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Cabang;
+use App\Models\Penjualan\Penjualan;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+
+class Task extends Model
+{
+    use SoftDeletes;
+    protected $table = 'tasks';
+    protected $fillable = [
+        'title',
+        'penjualan_id',
+        'cabang_id',
+        'keterangan',
+        'start_at',
+        'end_at',
+        'created_by',
+        'updated_by',
+        'deleted_by',
+    ];
+
+    protected static function booted()
+    {
+        static::creating(function ($model) {
+            if (auth()->check()) {
+                $model->created_by = auth()->id();
+                $model->updated_by = auth()->id();
+            }
+        });
+
+        
+
+        static::updating(function ($model) {
+            if (auth()->check()) {
+                $model->updated_by = auth()->id();
+            }
+        });
+        
+
+
+        static::deleting(function ($model) {
+            if (auth()->check()) {
+                $model->deleted_by = auth()->id();
+                $model->save();
+            }
+        });
+    }
+
+    public function structure()
+    {
+        return [
+            'parent' => null,
+            'table' => 'tasks',
+            'title' => 'Task',
+            'table_has_actions' => true,
+            'table_has_timestamps' => true,
+
+            'columns' => [
+                [
+                    'name' => 'title',
+                    'data' => 'title',
+                    'display_value' => 'title',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Title',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'penjualan_id',
+                    'data' => 'penjualans.no_invoice',
+                    'display_value' => 'penjualan.no_invoice',
+                    'type' => 'select',
+                    'validation' => 'required|exists:penjualans,id',
+                    'label' => 'Penjualan',
+                    'options' => Penjualan::all()->pluck('no_invoice', 'id')->toArray(),
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'cabang_id',
+                    'data' => 'cabangs.name',
+                    'display_value' => 'cabang.name',
+                    'type' => 'select',
+                    'validation' => 'required|exists:cabangs,id',
+                    'label' => 'Cabang',
+                    'options' => Cabang::all()->pluck('name', 'id')->toArray(),
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+
+                
+                [
+                    'name' => 'start_at',
+                    'data' => 'start_at',
+                    'display_value' => 'start_at',
+                    'type' => 'time',
+                    'validation' => 'nullable|date',
+                    'label' => 'Mulai Pada',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'end_at',
+                    'data' => 'end_at',
+                    'display_value' => 'end_at',
+                    'type' => 'time',
+                    'validation' => 'nullable|date',
+                    'label' => 'Selesai Pada',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
+                    'name' => 'keterangan',
+                    'data' => 'keterangan',
+                    'display_value' => 'keterangan',
+                    'type' => 'text',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Keterangan',
+                    'required' => true,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+            ]
+        ];
+    }
+
+    //untuk keluaran api
+    public function transformed()
+    {
+        
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'penjualan_id' => $this->penjualan_id,
+            'cabang_id' => $this->cabang_id,
+            'start_at' => $this->start_at,
+            'end_at' => $this->end_at,
+            'keterangan' => $this->keterangan,
+        ];
+    }
+
+    public function ruangs()
+    {
+        return $this->belongsToMany(Ruang::class, 'task_ruangs', 'task_id', 'ruang_id');
+    }
+
+    public function terapis()
+    {
+        return $this->belongsToMany(Terapis::class, 'task_terapis', 'task_id', 'terapis_id');
+    }
+
+    public function cabang()
+    {
+        return $this->belongsTo(Cabang::class, 'cabang_id');
+    }
+
+    public function penjualan()
+    {
+        return $this->belongsTo(Penjualan::class, 'penjualan_id');
+    }
+
+    public function getValidationRules(): array
+    {
+        $structure = $this->structure();
+
+        $rules = [];
+
+        foreach ($structure['columns'] as $column) {
+            if (!empty($column['validation'])) {
+                $rules[$column['name']] = $column['validation'];
+            }
+        }
+
+        return $rules;
+    }
+}

@@ -187,6 +187,11 @@ class Cabang extends Model
         return $this->hasMany(Terapis::class);
     }
 
+    public function users()
+    {
+        return $this->belongsToMany(User::class, 'user_cabangs', 'cabang_id', 'user_id');
+    }
+
     public function getValidationRules(): array
     {
         $structure = $this->structure();

@@ -1,0 +1,236 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Carbon\Carbon;
+use App\Models\Ruang;
+use App\Models\Terapis;
+
+use App\Http\Controllers\Controller;
+use App\Models\Task;
+use Yajra\DataTables\Facades\DataTables;
+
+class TaskController extends Controller
+{
+    protected Task $model;
+
+
+    public function __construct()
+    {
+        $this->model = new Task();
+    }
+
+    public function dashboard(Request $request)
+    {
+        $date = $request->input('date', now()->toDateString());
+
+        $startOfDay = Carbon::parse($date)->startOfDay();
+        $endOfDay = Carbon::parse($date)->endOfDay();
+
+        $tasks = Task::with([
+            'ruangs',
+            'terapis',
+        ])
+            ->where('cabang')
+            ->where('start_at', '<=', $endOfDay)
+            ->where('end_at', '>=', $startOfDay)
+            ->orderBy('start_at')
+            ->get();
+
+        $ruangs = Ruang::orderBy('name')->get();
+
+        return view('tasks.dashboard', compact(
+            'tasks',
+            'ruangs',
+            'date'
+        ));
+    }
+
+    public function calendarData(Request $request)
+    {
+        $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+        ]);
+
+        $start = Carbon::createFromFormat('Y-m', $request->month)
+            ->startOfMonth();
+
+        $end = $start->copy()->endOfMonth();
+
+        $tasks = Task::query()
+            ->where('start_at', '<=', $end)
+            ->where('end_at', '>=', $start)
+            ->get(['id', 'start_at', 'end_at']);
+
+        $days = [];
+
+        foreach ($tasks as $task) {
+            $taskStart = Carbon::parse($task->start_at)
+                ->startOfDay()
+                ->max($start);
+
+            $taskEnd = Carbon::parse($task->end_at)
+                ->startOfDay()
+                ->min($end);
+
+            for (
+                $date = $taskStart->copy();
+                $date->lte($taskEnd);
+                $date->addDay()
+            ) {
+                $key = $date->toDateString();
+
+                $days[$key] = ($days[$key] ?? 0) + 1;
+            }
+        }
+
+        return response()->json([
+            'days' => $days,
+        ]);
+    }
+
+    public function timelineData(Request $request)
+    {
+        $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = Carbon::parse($request->date);
+
+        $start = $date->copy()->startOfDay();
+        $end = $date->copy()->endOfDay();
+
+        $ruangs = Ruang::query()
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $tasks = Task::with([
+            'ruangs:id,name',
+            'terapis:id,name',
+        ])
+            ->where('start_at', '<=', $end)
+            ->where('end_at', '>=', $start)
+            ->orderBy('start_at')
+            ->get();
+
+        return response()->json([
+            'date' => $date->toDateString(),
+
+            'rooms' => $ruangs->map(fn($ruang) => [
+                'id' => $ruang->id,
+                'name' => $ruang->name,
+            ]),
+
+            'tasks' => $tasks->map(fn($task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'keterangan' => $task->keterangan,
+                'start_at' => $task->start_at,
+                'end_at' => $task->end_at,
+
+                'rooms' => $task->ruangs->map(fn($ruang) => [
+                    'id' => $ruang->id,
+                    'name' => $ruang->name,
+                ]),
+
+                'terapis' => $task->terapis->pluck('name'),
+            ]),
+        ]);
+    }
+
+
+    public function index()
+    {
+        $structure = (new Task())->structure();
+        return view('dynamiccrud.index', $structure);
+    }
+
+    public function indexTable(Request $request)
+    {
+        if (request()->ajax()) {
+
+            $objects = Task::query();
+
+            return DataTables::of($objects)
+                ->addIndexColumn()
+                ->addColumn('foreign_id', function ($row) {
+                    return $row->foreign ? $row->foreign->name : '';
+                })
+                ->addColumn('actions', function ($row) {
+                    $actions = '';
+
+                    if (auth()->user()->hasPermission('show-tasks')) {
+                        $actions .= '<a href="' . route('tasks.show', $row) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
+                    }
+
+                    if (auth()->user()->hasPermission('edit-tasks')) {
+                        $actions .= '<a href="' . route('tasks.edit', $row) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                    }
+
+                    if (auth()->user()->hasPermission('delete-tasks')) {
+                        $actions .= '<form action="' . route('tasks.destroy', $row) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
+                            ' . csrf_field() . method_field('DELETE') . '
+                            <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
+                        </form>';
+                    }
+
+                    return $actions;
+                })
+                ->editColumn('created_at', function ($row) {
+                    return $row->created_at ? $row->created_at->format('Y-m-d H:i:s') : '';
+                })
+                ->rawColumns(['actions',])
+                ->make(true);
+        }
+    }
+
+    public function show(Task $object)
+    {
+        $structure = $object->structure();
+        $data = $object;
+        return view('dynamiccrud.show', array_merge($structure, ['data' => $data]));
+    }
+
+    public function create()
+    {
+        $structure = (new Task())->structure();
+        // dd($structure);
+        return view('dynamiccrud.create', $structure);
+    }
+
+    public function store(Request $request)
+    {
+        $validatedData = $request->validate([
+            ...(new Task())->getValidationRules()
+        ]);
+
+        $object = Task::create($validatedData);
+
+        return redirect()->route('tasks.index')->with('success', 'Task created successfully.');
+    }
+
+    public function edit(Task $object)
+    {
+        $structure = $object->structure();
+        $data = $object;
+        return view('dynamiccrud.edit', array_merge($structure, ['data' => $data]));
+    }
+
+    public function update(Request $request, Task $object)
+    {
+        $validatedData = $request->validate([
+            ...(new Task())->getValidationRules()
+        ]);
+
+        $object->update($validatedData);
+
+        return redirect()->route('tasks.index')->with('success', 'Task updated successfully.');
+    }
+
+    public function destroy(Task $object)
+    {
+        $object->delete();
+        return redirect()->route('tasks.index')->with('success', 'Task deleted successfully.');
+    }
+}

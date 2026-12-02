@@ -46,7 +46,7 @@ class Terapis extends Model
             // auto generate kode_terapis if not set
             // format: TRP-Cabang#id
             if (empty($model->kode_terapis)) {
-                $model->kode_terapis = 'TRP' . $model->cabang_id . '-' . $model->id;
+                $model->kode_terapis = 'TRP' . '-' . $model->cabang_id . '#' . $model->id;
                 $model->saveQuietly(); // biar tidak trigger event lagi (infinite loop)
             }
         });

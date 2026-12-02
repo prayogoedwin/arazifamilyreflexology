@@ -40,6 +40,8 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
+        $this->setCabangSession($request);
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
@@ -75,5 +77,19 @@ class LoginController extends Controller
     public function throttleKey(Request $request): string
     {
         return Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip());
+    }
+
+    protected function setCabangSession(Request $request): void
+    {
+        $user = Auth::user();
+        if ($user && $user->cabangs()->exists()) {
+            $cabang = $user->cabangs()->first();
+            // Simpan ke session
+            session([
+                'selected_cabang_id' => $cabang->id,
+                'selected_cabang_nama' => $cabang->name,
+                'selected_cabang_data' => $cabang
+            ]);
+        }
     }
 }

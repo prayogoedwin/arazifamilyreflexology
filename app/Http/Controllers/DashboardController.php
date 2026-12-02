@@ -8,7 +8,6 @@ class DashboardController extends Controller
 {
     public function index()
     {
-
         $visitorCount = \App\Models\Visitor::count();
 
         $totalRevenue = \App\Models\Penjualan\Penjualan::get()

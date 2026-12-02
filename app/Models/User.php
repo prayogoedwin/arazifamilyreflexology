@@ -95,4 +95,9 @@ class User extends Authenticatable
 
         $this->roles()->detach($role->id);
     }
+
+    public function cabangs(): BelongsToMany
+    {
+        return $this->belongsToMany(Cabang::class, 'user_cabangs', 'user_id', 'cabang_id');
+    }
 }

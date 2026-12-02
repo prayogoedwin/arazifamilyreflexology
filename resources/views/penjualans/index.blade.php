@@ -17,6 +17,22 @@
         <span class="text-gray-500 dark:text-gray-400">{{ $title }}</span>
     </div>
 
+    {{-- Cabang --}}
+    <div class="mb-6">
+        <p class="text-gray-600 dark:text-gray-400">Selected Cabang: {{ session('selected_cabang_nama') }}</p>
+        <div class="col-lg-6 text-xs text-gray-500 px-4 py-2 text-right">
+            <!-- Form untuk keluar dari toko yang dipilih Kalau dia admin-toko maka hide -->
+            @if ($canExitCabang ?? true)
+            <form action="{{ route('penjualans.exit-cabang') }}" method="POST" class="inline">
+                @csrf
+                <button type="submit" class="text-red-500 hover:text-red-700 ml-2" style="font-size: large;">
+                    <i class="fas fa-sign-out-alt"></i> Keluar
+                </button>
+            </form>
+            @endif
+        </div>
+    </div>
+
     {{-- Header --}}
     <div class="mb-6 flex justify-between items-center">
         <div>

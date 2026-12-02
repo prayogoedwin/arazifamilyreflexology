@@ -2,8 +2,10 @@
 
 namespace App\Models\Penjualan;
 
+use App\Models\Cabang;
 use App\Models\Layanan\Layanan;
 use App\Models\Layanan\LayananKategori;
+use App\Models\Task;
 use App\Models\Pelanggan\Pelanggan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -13,6 +15,7 @@ class Penjualan extends Model
     use SoftDeletes;
     protected $table = 'penjualans';
     protected $fillable = [
+        'cabang_id',
         'no_invoice',
         'pelanggan_id',
         'status',
@@ -24,8 +27,9 @@ class Penjualan extends Model
     ];
 
     protected $casts = [
+        'cabang_id' => 'integer',
         'pelanggan_id' => 'integer',
-        
+
         'start_at' => 'datetime',
         'end_at' => 'datetime',
         'created_by' => 'integer',
@@ -40,17 +44,24 @@ class Penjualan extends Model
                 $model->created_by = auth()->id();
                 $model->updated_by = auth()->id();
             }
-            // auto generate no_invoice
-            $model->no_invoice = 'INV-' . time() . '#' . $model->id;
+            //format no_invoice = P[tahun][bulan]#[id]
+            $no_invoice = 'temp';
+            $model->no_invoice = $no_invoice;
         });
 
+        static::created(function ($model) {
+            //format no_invoice = P[tahun][bulan]#[id]
+            $no_invoice = 'P' . now()->format('Ym') . '#' . $model->id;
+            $model->no_invoice = $no_invoice;
+            $model->save();
+        });
 
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
             }
         });
-        
+
 
 
         static::deleting(function ($model) {
@@ -71,6 +82,20 @@ class Penjualan extends Model
             'table_has_timestamps' => true,
 
             'columns' => [
+                [
+                    'name' => 'cabang_id',
+                    'data' => 'cabang.name',
+                    'display_value' => 'cabang.name',
+                    'type' => 'select',
+                    'validation' => 'nullable|exists:cabangs,id',
+                    'label' => 'Cabang',
+                    'options' => \App\Models\Cabang::all()->pluck('name', 'id')->toArray(),
+                    'required' => false,
+                    'inTable' => false,
+                    'inCreateForm' => false,
+                    'inEditForm' => false,
+                    'inShowPage' => true,
+                ],
                 [
                     'name' => 'no_invoice',
                     'data' => 'no_invoice',
@@ -152,9 +177,9 @@ class Penjualan extends Model
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
-                
-                
-                
+
+
+
             ]
         ];
     }
@@ -162,7 +187,7 @@ class Penjualan extends Model
     //untuk keluaran api
     public function transformed()
     {
-        
+
         return [
             'id' => $this->id,
             'no_invoice' => $this->no_invoice,
@@ -170,15 +195,20 @@ class Penjualan extends Model
             'status' => $this->status,
             'start_at' => $this->start_at,
             'end_at' => $this->end_at,
-            
+
             'keterangan' => $this->keterangan,
-            
+
         ];
     }
 
     public function pelanggan()
     {
         return $this->belongsTo(Pelanggan::class, 'pelanggan_id');
+    }
+
+    public function cabang()
+    {
+        return $this->belongsTo(Cabang::class, 'cabang_id');
     }
 
     public function details()
@@ -209,6 +239,7 @@ class Penjualan extends Model
         return $this->penjualanPembayarans->sum('nominal');
     }
 
+
     public function statusPembayaran()
     {
         $totalHarga = $this->totalHarga();
@@ -223,7 +254,10 @@ class Penjualan extends Model
         }
     }
 
-    
+    public function tasks()
+    {
+        return $this->hasMany(Task::class, 'penjualan_id');
+    }
 
     public function getValidationRules(): array
     {
