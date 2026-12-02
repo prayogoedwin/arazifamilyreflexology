@@ -7,6 +7,7 @@ use App\Models\Layanan\Layanan;
 use App\Models\Penjualan\Penjualan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Writer\Pdf;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -26,7 +27,7 @@ class PenjualanController extends Controller
     {
         $structure = (new Penjualan())->structure();
 
-        return view('dynamiccrud.index', $structure);
+        return view('penjualans.index', $structure);
     }
 
 
@@ -37,6 +38,18 @@ class PenjualanController extends Controller
 
 
             $penjualans = Penjualan::query()->with('pelanggan');
+
+            //apply filters based on request parameters
+            if($request->filled(['startdate','enddate'])) {
+                $start = Carbon::parse($request->startdate)->toDateString();
+                $end   = Carbon::parse($request->enddate)->toDateString();
+
+                $penjualans->whereBetween('created_at', [$start, $end]);
+            }
+            
+            if($request->filled('status')) {
+                $penjualans->where('status', $request->status);
+            }
 
             return DataTables::of($penjualans)
                 ->addIndexColumn()

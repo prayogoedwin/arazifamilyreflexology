@@ -22,6 +22,14 @@ class TemplateStudSeeder extends Seeder
                 'enum' => 'option1',
             ]
         ];
+
+        // add created_by and updated_by fields
+        $userId = 1;
+        foreach ($data as &$d) {
+            $d['created_by'] = $userId;
+            $d['updated_by'] = $userId;
+        }
+
         foreach ($data as $item) {
             DB::table('template_studs')->insert($item);
         }

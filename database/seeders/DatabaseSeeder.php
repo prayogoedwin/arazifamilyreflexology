@@ -21,6 +21,9 @@ class DatabaseSeeder extends Seeder
             WilayahSeeder::class,
             LayananKategoriSeeder::class,
             LayananSeeder::class,
+            PelangganSeeder::class,
+            TerapisSeeder::class,
+            RuangSeeder::class,
 
             SettingSeeder::class,
             MaintenanceSeeder::class,

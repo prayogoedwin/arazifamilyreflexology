@@ -29,7 +29,7 @@ class RuangController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = Ruang::query();
+            $objects = Ruang::query()->with('cabang');
             
             return DataTables::of($objects)
                 ->addIndexColumn()
