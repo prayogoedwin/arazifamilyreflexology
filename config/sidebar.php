@@ -111,6 +111,28 @@ return [
         'route' => 'penjualans.index',
     ],
     [
+        'title' => 'Task Management',
+        'icon' => 'fas-tasks',
+        'active' => 'tasks*',
+        'permission' => 'view-tasks',
+        'children' => [
+            [
+                'title' => 'Dashboard',
+                'icon' => 'fas-tachometer-alt',
+                'route' => 'tasks-dashboard',
+                'active' => 'tasks-dashboard*',
+                'permission' => 'view-tasks',
+            ],
+            [
+                'title' => 'Tasks',
+                'icon' => 'fas-tasks',
+                'route' => 'tasks.index',
+                'active' => 'tasks.*',
+                'permission' => 'view-tasks',
+            ]
+        ]
+    ],
+    [
         'title' => 'Settings',
         'icon' => 'fas-cog',
         'route' => 'settings.index',
