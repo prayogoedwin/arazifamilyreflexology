@@ -36,6 +36,19 @@ class Terapis extends Model
                 $model->created_by = auth()->id();
                 $model->updated_by = auth()->id();
             }
+
+            
+            
+        });
+
+        static::created(function ($model) {
+
+            // auto generate kode_terapis if not set
+            // format: TRP-Cabang#id
+            if (empty($model->kode_terapis)) {
+                $model->kode_terapis = 'TRP' . $model->cabang_id . '-' . $model->id;
+                $model->saveQuietly(); // biar tidak trigger event lagi (infinite loop)
+            }
         });
 
 
@@ -137,12 +150,12 @@ class Terapis extends Model
                     'data' => 'kode_terapis',
                     'display_value' => 'kode_terapis',
                     'type' => 'string',
-                    'validation' => 'required|string|max:255',
+                    'validation' => 'nullable|string|max:255',
                     'label' => 'Kode Terapis',
-                    'required' => true,
+                    'required' => false,
                     'inTable' => true,
-                    'inCreateForm' => true,
-                    'inEditForm' => true,
+                    'inCreateForm' => false,
+                    'inEditForm' => false,
                     'inShowPage' => true,
                 ],
                 [
@@ -217,7 +230,7 @@ class Terapis extends Model
     {
         return $this->belongsTo(Cabang::class);
     }
-    
+
 
     public function getValidationRules(): array
     {
