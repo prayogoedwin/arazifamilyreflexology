@@ -114,7 +114,7 @@ return [
         'title' => 'Task Management',
         'icon' => 'fas-tasks',
         'active' => 'tasks*',
-        'permission' => 'view-tasks',
+        'permission' => 'view-tasksdd',
         'children' => [
             [
                 'title' => 'Dashboard',
