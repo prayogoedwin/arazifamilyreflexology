@@ -18,7 +18,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('nik');
             $table->string('alamat');
-            $table->string('kode_terapis');
+            $table->string('kode_terapis')->nullable(); // nullable because it will be auto-generated if not set
             $table->string('status');
             $table->text('keterangan')->nullable();
             $table->string('foto_url')->nullable();
