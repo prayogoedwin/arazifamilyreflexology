@@ -4,6 +4,7 @@ namespace App\Models\Pelanggan;
 
 use App\Models\Master\KabKota;
 use App\Models\User;
+use App\Models\Pelanggan\Pelanggan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -12,7 +13,7 @@ class PelangganPoin extends Model
     use SoftDeletes;
     protected $table = 'pelanggan_poins';
     protected $fillable = [
-        'user_id',
+        'pelanggan_id',
         'poin',
         'tanggal_dapat',
         'created_by',
@@ -23,7 +24,7 @@ class PelangganPoin extends Model
     protected $casts = [
         'poin' => 'integer',
         'tanggal_dapat' => 'datetime',
-        'user_id' => 'integer'
+        'pelanggan_id' => 'integer'
     ];
 
     protected static function booted()
@@ -63,17 +64,17 @@ class PelangganPoin extends Model
 
             'columns' => [
                 [
-                    'name' => 'user_id',
-                    'data' => 'user.name',
-                    'display_value' => 'user.name',
+                    'name' => 'pelanggan_id',
+                    'data' => 'pelanggan.name',
+                    'display_value' => 'pelanggan.name',
                     'type' => 'select',
-                    'validation' => 'nullable|exists:users,id',
-                    'label' => 'User',
-                    'options' => User::all()->pluck('name', 'id')->toArray(),
+                    'validation' => 'nullable|exists:pelanggans,id',
+                    'label' => 'Pelanggan',
+                    'options' => \App\Models\Pelanggan\Pelanggan::all()->pluck('name', 'id')->toArray(),
                     'required' => false,
-                    'inTable' => false,
-                    'inCreateForm' => false,
-                    'inEditForm' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
                     'inShowPage' => true,
                 ],
                 [
@@ -115,16 +116,16 @@ class PelangganPoin extends Model
         
         return [
             'id' => $this->id,
-            'user_id' => $this->user_id,
+            'pelanggan_id' => $this->pelanggan_id,
             'poin' => $this->poin,
             'tanggal_dapat' => $this->tanggal_dapat,
             
         ];
     }
 
-    public function user()
+    public function pelanggan()
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Pelanggan::class);
     }
 
 

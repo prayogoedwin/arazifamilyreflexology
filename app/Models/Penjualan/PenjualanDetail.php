@@ -3,6 +3,7 @@
 namespace App\Models\Penjualan;
 
 use App\Models\Layanan\Layanan;
+use App\Models\Pelanggan\PelangganPoin;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -34,6 +35,10 @@ class PenjualanDetail extends Model
                 $model->created_by = auth()->id();
                 $model->updated_by = auth()->id();
             }
+        });
+
+        static::created(function ($model) {
+            
         });
 
 

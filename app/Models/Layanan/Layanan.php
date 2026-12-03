@@ -14,6 +14,7 @@ class Layanan extends Model
         'tipe',
         'layanan_kategori_id',
         'harga',
+        'poin',
         'keterangan',
         'created_by',
         'updated_by',
@@ -23,6 +24,7 @@ class Layanan extends Model
     protected $casts = [
         'layanan_kategori_id' => 'integer',
         'harga' => 'integer',
+        'poin' => 'integer',
         'created_by' => 'integer',
         'updated_by' => 'integer',
         'deleted_by' => 'integer',
@@ -118,6 +120,19 @@ class Layanan extends Model
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
+                [
+                    'name' => 'poin',
+                    'data' => 'poin',
+                    'display_value' => 'poin',
+                    'type' => 'integer',
+                    'validation' => 'nullable|integer|min:0',
+                    'label' => 'Poin',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
                 
                 [
                     'name' => 'keterangan',
@@ -149,7 +164,7 @@ class Layanan extends Model
             'tipe' => $this->tipe,
             'layanan_kategori_id' => $this->layanan_kategori_id,
             'harga' => $this->harga,
-            
+            'poin' => $this->poin,
             'keterangan' => $this->keterangan,
             
         ];

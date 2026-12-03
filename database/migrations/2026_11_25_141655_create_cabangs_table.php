@@ -20,6 +20,7 @@ return new class extends Migration
             $table->double('latitude');
             $table->double('longitude');
             $table->string('link_google_maps');
+            $table->string('kode_cabang');
             $table->timestamps();
             $table->softDeletes();
             $table->foreignId('created_by')->constrained('users')->onDelete('cascade');

@@ -29,7 +29,7 @@ class PelangganPoinController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = PelangganPoin::query();
+            $objects = PelangganPoin::query()->with('pelanggan');
             
             return DataTables::of($objects)
                 ->addIndexColumn()
@@ -58,6 +58,9 @@ class PelangganPoinController extends Controller
                 })
                 ->editColumn('created_at', function ($row) {
                     return $row->created_at ? $row->created_at->format('Y-m-d H:i:s') : '';
+                })
+                ->editColumn('tanggal_dapat', function ($row) {
+                    return $row->tanggal_dapat ? $row->tanggal_dapat->format('Y-m-d H:i') : '';
                 })
                 ->rawColumns(['actions',])
                 ->make(true);

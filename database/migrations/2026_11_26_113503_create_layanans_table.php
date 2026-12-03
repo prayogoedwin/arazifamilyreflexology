@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('tipe')->default('jasa'); // produk atau jasa
             $table->foreignId('layanan_kategori_id')->constrained('layanan_kategoris');
             $table->integer('harga');
+            $table->integer('poin')->default(0);
             $table->text('keterangan')->nullable();
             $table->timestamps();
             $table->softDeletes();

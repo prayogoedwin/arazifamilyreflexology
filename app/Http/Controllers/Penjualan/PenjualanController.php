@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Penjualan;
 use App\Http\Controllers\Controller;
 use App\Models\Cabang;
 use App\Models\Layanan\Layanan;
+use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ class PenjualanController extends Controller
     public function indexTable(Request $request)
     {
         if (request()->ajax()) {
-            
+
             $selectedCabangId = session('selected_cabang_id');
 
             $penjualans = Penjualan::query()->with('pelanggan')->where('cabang_id', $selectedCabangId);
@@ -285,6 +286,28 @@ class PenjualanController extends Controller
                 $validatedData['details']
             );
 
+            //jika status sudah completed
+            if ($penjualan->status === 'completed') {
+
+                //pelanggan mendapatkan poin dari layanan yang dibeli
+                for ($i = 0; $i < count($validatedData['details']); $i++) {
+                    $detail = $validatedData['details'][$i];
+                    $layanan = Layanan::find($detail['layanan_id']);
+                    if ($layanan) {
+                        $poin = $layanan->poin ?? 0;
+                        $pelanggan = $penjualan->pelanggan ?? null;
+                        if ($pelanggan) {
+                            PelangganPoin::create([
+                                'pelanggan_id' => $pelanggan->id,
+                                'poin' => $poin,
+                                'tanggal_dapat' => now(),
+                            ]);
+                        }
+                    }
+                }
+            }
+
+
             //pembayaran pertama bisa langsung lunas atau sebagian dulu
             if ($request->filled('pembayaran_pertama') && $request->pembayaran_pertama > 0) {
                 $penjualan->penjualanPembayarans()->create([
@@ -322,7 +345,7 @@ class PenjualanController extends Controller
     {
         $selectedCabangId = session('selected_cabang_id');
         $request->merge(['cabang_id' => $selectedCabangId]);
-        
+
         $validatedData = $request->validate([
             ...$this->model->getValidationRules(),
             'details' => ['required', 'array', 'min:1'],
@@ -347,6 +370,27 @@ class PenjualanController extends Controller
             $object->details()->createMany(
                 $validatedData['details']
             );
+
+            //jika status sudah completed
+            if ($object->status === 'completed') {
+
+                //pelanggan mendapatkan poin dari layanan yang dibeli
+                for ($i = 0; $i < count($validatedData['details']); $i++) {
+                    $detail = $validatedData['details'][$i];
+                    $layanan = Layanan::find($detail['layanan_id']);
+                    if ($layanan) {
+                        $poin = $layanan->poin ?? 0;
+                        $pelanggan = $object->pelanggan ?? null;
+                        if ($pelanggan) {
+                            PelangganPoin::create([
+                                'pelanggan_id' => $pelanggan->id,
+                                'poin' => $poin,
+                                'tanggal_dapat' => now(),
+                            ]);
+                        }
+                    }
+                }
+            }
         });
 
         return redirect()->route('penjualans.index')->with('success', 'Penjualan updated successfully.');

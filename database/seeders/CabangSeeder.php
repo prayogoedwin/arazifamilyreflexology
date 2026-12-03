@@ -22,6 +22,7 @@ class CabangSeeder extends Seeder
                 'latitude' => -6.962964281883818,
                 'longitude' => 109.13189754065311,
                 'link_google_maps' => 'https://maps.app.goo.gl/Mwxbrdh4GpoBe6C77',
+                'kode_cabang' => 'TRAY',
                 
             ],
             [
@@ -32,7 +33,7 @@ class CabangSeeder extends Seeder
                 'latitude' => -6.874637399951733,
                 'longitude' => 109.12531127190569,
                 'link_google_maps' => 'https://maps.app.goo.gl/3o7rHnNNo5phbdcy6',
-                
+                'kode_cabang' => 'TEGAL',
             ],
             [
                 'name' => 'Arazi Slawi',
@@ -42,7 +43,7 @@ class CabangSeeder extends Seeder
                 'latitude' => -6.996037797101245,
                 'longitude' => 109.13491942049357,
                 'link_google_maps' => 'https://maps.app.goo.gl/4SiYgGENTmFy267CA',
-                
+                'kode_cabang' => 'SLAWI',
             ],
         ];
 
