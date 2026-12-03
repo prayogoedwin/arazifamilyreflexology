@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cabang;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -74,17 +75,35 @@ class CabangController extends Controller
     public function create()
     {
         $structure = (new Cabang())->structure();
-        // dd($structure);
-        return view('dynamiccrud.create', $structure);
+        
+
+        $kasir_options = User::whereHas('roles', function ($query) {
+            $query->where('name', 'kasir');
+        })->pluck('name', 'id');
+
+        
+
+
+
+        return view('cabangs.create', array_merge($structure, ['kasir_options' => $kasir_options]));
     }
 
     public function store(Request $request)
     {
+        // dd($request->all());
         $validatedData = $request->validate([
-            ...$this->model->getValidationRules()
+            ...$this->model->getValidationRules(),
+            'kasirs' => 'array',
+            'kasirs.*.kasir_id' => 'required|exists:users,id',
         ]);
 
         $object = Cabang::create($validatedData);
+
+        if (isset($validatedData['kasirs'])) {
+            foreach ($validatedData['kasirs'] as $kasir) {
+                $object->kasirs()->attach($kasir['kasir_id']);
+            }
+        }
 
         return redirect()->route('cabangs.index')->with('success', 'Cabang created successfully.');
     }
@@ -93,16 +112,30 @@ class CabangController extends Controller
     {
         $structure = $object->structure();
         $data = $object;
-        return view('dynamiccrud.edit', array_merge($structure, ['data' => $data]));
+
+        $kasir_options = User::whereHas('roles', function ($query) {
+            $query->where('name', 'kasir');
+        })->pluck('name', 'id');
+
+        return view('cabangs.edit', array_merge($structure, ['data' => $data, 'kasir_options' => $kasir_options]));
     }
 
     public function update(Request $request, Cabang $object)
     {
         $validatedData = $request->validate([
-            ...$this->model->getValidationRules()
+            ...$this->model->getValidationRules(),
+
+            'kasirs' => 'array',
+            'kasirs.*.kasir_id' => 'required|exists:users,id',
         ]);
 
         $object->update($validatedData);
+
+        if (isset($validatedData['kasirs'])) {
+            $object->kasirs()->sync(array_column($validatedData['kasirs'], 'kasir_id'));
+        } else {
+            $object->kasirs()->detach();
+        }
 
         return redirect()->route('cabangs.index')->with('success', 'Cabang updated successfully.');
     }

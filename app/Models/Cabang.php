@@ -17,6 +17,7 @@ class Cabang extends Model
         'latitude',
         'longitude',
         'link_google_maps',
+        'kode_cabang',
         'created_by',
         'updated_by',
         'deleted_by',
@@ -156,6 +157,19 @@ class Cabang extends Model
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
+                [
+                    'name' => 'kode_cabang',
+                    'data' => 'kode_cabang',
+                    'display_value' => 'kode_cabang',
+                    'type' => 'string',
+                    'validation' => 'required|string|max:255',
+                    'label' => 'Kode Cabang',
+                    'required' => true,
+                    'inTable' => false,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
                 
             ]
         ];
@@ -174,6 +188,7 @@ class Cabang extends Model
             'latitude' => $this->latitude,
             'longitude' => $this->longitude,
             'link_google_maps' => $this->link_google_maps,
+            'kode_cabang' => $this->kode_cabang,
         ];
     }
 
@@ -188,6 +203,11 @@ class Cabang extends Model
     }
 
     public function users()
+    {
+        return $this->belongsToMany(User::class, 'user_cabangs', 'cabang_id', 'user_id');
+    }
+
+    public function kasirs()
     {
         return $this->belongsToMany(User::class, 'user_cabangs', 'cabang_id', 'user_id');
     }
