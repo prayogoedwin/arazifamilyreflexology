@@ -108,6 +108,9 @@ class RolePermissionSeeder extends Seeder
             'create-tasks',
             'edit-tasks',
             'delete-tasks',
+
+            //dashboard permissions
+            'view-dashboard',
         ];
 
         foreach ($permissions as $permissionName) {

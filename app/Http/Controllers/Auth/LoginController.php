@@ -42,6 +42,10 @@ class LoginController extends Controller
 
         $this->setCabangSession($request);
 
+        if ($request->user()->hasRole('admin') || $request->user()->hasRole('kasir') || $request->user()->hasRole('terapis')) {
+            return redirect()->route('penjualans.index');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
@@ -76,7 +80,7 @@ class LoginController extends Controller
 
     public function throttleKey(Request $request): string
     {
-        return Str::transliterate(Str::lower($request->string('email')).'|'.$request->ip());
+        return Str::transliterate(Str::lower($request->string('email')) . '|' . $request->ip());
     }
 
     protected function setCabangSession(Request $request): void

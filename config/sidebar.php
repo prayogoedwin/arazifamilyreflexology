@@ -6,7 +6,7 @@ return [
         'icon' => 'fas-house',
         'route' => 'dashboard',
         'active' => 'dashboard*',
-        'permission' => null, // Bebas diakses semua user terautentikasi
+        'permission' => ['view-dashboard'], 
     ],
     [
         'title' => 'User Management',

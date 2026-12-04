@@ -32,15 +32,17 @@ class PenjualanController extends Controller
         if (session()->has('selected_cabang_id')) {
 
             //validasi session caban
+            // $user = auth()->user();
+            // if ($user->hasRole('kasir') && ! $user->cabangs()->where('id', session('selected_cabang_id'))->exists()) {
+            //     return redirect()->route('penjualans.pilihCabang')->with('error', 'Anda tidak memiliki akses ke cabang ini.');
+            // }
+
+            //hanya owner, admin dan super-admin yang bisa exit cabang
             $user = auth()->user();
-            if ($user->hasRole('kasir') && ! $user->cabangs()->where('id', session('selected_cabang_id'))->exists()) {
-                return redirect()->route('penjualans.pilihCabang')->with('error', 'Anda tidak memiliki akses ke cabang ini.');
-            }
-
-
+            $canExitCabang = $user->hasRoles(['owner', 'admin', 'super-admin']);
 
             $structure = (new Penjualan())->structure();
-            return view('penjualans.index', $structure);
+            return view('penjualans.index', $structure, ['canExitCabang' => $canExitCabang]);
         }
 
         return redirect()->route('penjualans.pilihCabang');
@@ -56,10 +58,14 @@ class PenjualanController extends Controller
     public function simpanPilihanCabang(Request $request)
     {
         $request->validate([
-            'cabang_id' => 'required|exists:cabangs,id'
+            'cabang_id' => 'required|exists:cabangs,id',
+            'kode_cabang' => 'nullable|string'
         ]);
 
         $cabang = Cabang::find($request->cabang_id);
+        if ($cabang->kode_cabang && $request->kode_cabang !== $cabang->kode_cabang) {
+            return back()->with('error', 'Kode cabang tidak valid.');
+        }
 
         // Simpan ke session
         session([
