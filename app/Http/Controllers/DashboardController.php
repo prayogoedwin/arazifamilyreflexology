@@ -2,23 +2,117 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ruang;
 use Illuminate\Http\Request;
+use App\Models\Penjualan\Penjualan;
+use App\Models\Cabang;
+use App\Models\Task;
+use App\Models\Terapis;
+use Yajra\DataTables\Facades\DataTables;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $visitorCount = \App\Models\Visitor::count();
-
-        $totalRevenue = \App\Models\Penjualan\Penjualan::get()
-            ->sum(fn ($penjualan) => $penjualan->totalPembayaran());
 
 
 
-        $totalOrders = \App\Models\Penjualan\Penjualan::count();
-        $totalCustomers = \App\Models\Pelanggan\Pelanggan::count();
+        $orders = Penjualan::query();
+        $cabangs = Cabang::get();
+
+        if ($request->has('cabang')) {
+            $selectedCabangId = $request->input('cabang');
+            $orders->where('cabang_id', $selectedCabangId);
+        } else {
+            $selectedCabangId = null;
+        }
+
+        $selectedDate = now()->format('Y-m-d');
+        if ($request->has('tanggal') && $request->input('tanggal') != '') {
+            $selectedDate = $request->input('tanggal');
+            $orders->whereDate('created_at', $selectedDate);
+        }
+
+        $totalOrders = $orders->count();
+        $countComplete = $orders->where('status', 'completed')->count();
+        $countCancelled = $orders->where('status', 'cancelled')->count();
+        $countProgress = $orders->where('status', 'in_progress')->count();
+        $countBooking = $orders->where('status', 'booking')->count();
+
+        // dd($selectedCabangId, $selectedDate);
 
 
-        return view('dashboard', compact('visitorCount', 'totalRevenue', 'totalOrders', 'totalCustomers'));
+        return view('dashboard', compact('totalOrders', 'countComplete', 'countCancelled', 'countProgress', 'countBooking', 'selectedDate', 'cabangs', 'selectedCabangId'));
+    }
+
+    public function ruangTable(Request $request)
+    {
+        $cabangId = $request->input('cabangId');
+        $query = Ruang::query();
+        if ($request->has('cabangId') && $cabangId != '') {
+            $query->where('cabang_id', $cabangId);
+        }
+
+        return DataTables::of($query)
+            ->addColumn('status', function ($row) {
+                return $row->status() ?? '-';
+            })
+            ->addColumn('mulai', function ($row) {
+                return $row->currentTask()->start_at ?? '-';
+            })
+            ->addColumn('selesai', function ($row) {
+                return $row->currentTask()->end_at ?? '-';
+            })
+            ->rawColumns(['status', 'mulai', 'selesai'])
+            ->make(true);
+    }
+
+    public function terapisTable(Request $request)
+    {
+        $cabangId = $request->input('cabangId');
+        $query = Terapis::query();
+        if ($request->has('cabangId') && $cabangId != '') {
+            $query->where('cabang_id', $cabangId);
+        }
+
+        return DataTables::of($query)
+
+            ->addColumn('booking', function ($row) {
+                $bookingCount = $row->tasks()
+                    ->whereHas('penjualan', function ($query) {
+                        $query->where('status', 'booking');
+                    })
+                    ->count();
+
+                return $bookingCount;
+            })
+            ->addColumn('progress', function ($row) {
+                $progressCount = $row->tasks()
+                    ->whereHas('penjualan', function ($query) {
+                        $query->where('status', 'in_progress');
+                    })
+                    ->count();
+
+                return $progressCount;
+            })
+            ->addColumn('completed', function ($row) {
+                $completedCount = $row->tasks()
+                    ->whereHas('penjualan', function ($query) {
+                        $query->where('status', 'completed');
+                    })
+                    ->count();
+
+                return $completedCount;
+            })
+            ->addColumn('cancelled', function ($row) {
+                $cancelledCount = $row->tasks()
+                    ->whereHas('penjualan', function ($query) {
+                        $query->where('status', 'cancelled');
+                    })
+                    ->count();
+
+                return $cancelledCount;
+            })
+            ->make(true);
     }
 }

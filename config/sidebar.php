@@ -113,24 +113,10 @@ return [
     [
         'title' => 'Task Management',
         'icon' => 'fas-tasks',
+        'route' => 'tasks.index',
         'active' => 'tasks*',
-        'permission' => 'view-tasksdd',
-        'children' => [
-            [
-                'title' => 'Dashboard',
-                'icon' => 'fas-tachometer-alt',
-                'route' => 'tasks-dashboard',
-                'active' => 'tasks-dashboard*',
-                'permission' => 'view-tasks',
-            ],
-            [
-                'title' => 'Tasks',
-                'icon' => 'fas-tasks',
-                'route' => 'tasks.index',
-                'active' => 'tasks.*',
-                'permission' => 'view-tasks',
-            ]
-        ]
+        'permission' => 'view-tasks',
+        
     ],
     [
         'title' => 'Settings',

@@ -17,8 +17,8 @@ return new class extends Migration
             $table->foreignId('penjualan_id')->nullable()->constrained('penjualans')->onDelete('cascade');
             $table->foreignId('cabang_id')->constrained('cabangs')->onDelete('cascade');
             $table->text('keterangan')->nullable();
-            $table->date('start_at')->nullable();
-            $table->date('end_at')->nullable();
+            $table->timestamp('start_at')->nullable();
+            $table->timestamp('end_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
             $table->foreignId('created_by')->constrained('users')->onDelete('cascade');

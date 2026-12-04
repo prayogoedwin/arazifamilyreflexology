@@ -33,6 +33,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard')->middleware('permission:view-dashboard');
 
+    Route::get('dashboard/ruang-table', [DashboardController::class, 'ruangTable'])->name('dashboard.ruang-table')->middleware('permission:view-dashboard');
+    Route::get('dashboard/terapis-table', [DashboardController::class, 'terapisTable'])->name('dashboard.terapis-table')->middleware('permission:view-dashboard');
+
+
     //maintenance routes
     Route::get('maintenances', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');
     Route::get('maintenances/indexTable', [\App\Http\Controllers\MaintenanceController::class, 'indexTable'])->name('maintenances.indexTable')->middleware('permission:view-maintenances');

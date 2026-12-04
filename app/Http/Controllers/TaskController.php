@@ -9,6 +9,7 @@ use App\Models\Terapis;
 
 use App\Http\Controllers\Controller;
 use App\Models\Task;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
 class TaskController extends Controller
@@ -94,6 +95,7 @@ class TaskController extends Controller
     {
         $request->validate([
             'date' => ['required', 'date_format:Y-m-d'],
+            'cabang_id' => ['nullable', 'integer'],
         ]);
 
         $date = Carbon::parse($request->date);
@@ -101,9 +103,14 @@ class TaskController extends Controller
         $start = $date->copy()->startOfDay();
         $end = $date->copy()->endOfDay();
 
-        $ruangs = Ruang::query()
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        $ruangs = Ruang::query();
+
+
+        if ($request->has('cabang_id') && $request->input('cabang_id') != '') {
+            $ruangs->where('cabang_id', $request->input('cabang_id'));
+        }
+        $ruangs = $ruangs->orderBy('name')->get();
+
 
         $tasks = Task::with([
             'ruangs:id,name',
@@ -111,8 +118,12 @@ class TaskController extends Controller
         ])
             ->where('start_at', '<=', $end)
             ->where('end_at', '>=', $start)
-            ->orderBy('start_at')
-            ->get();
+            ;
+
+        if ($request->has('cabang_id') && $request->input('cabang_id') != '') {
+            $tasks->where('cabang_id', $request->input('cabang_id'));
+        }
+        $tasks = $tasks->get();
 
         return response()->json([
             'date' => $date->toDateString(),
@@ -189,7 +200,7 @@ class TaskController extends Controller
     {
         $structure = $object->structure();
         $data = $object;
-        return view('dynamiccrud.show', array_merge($structure, ['data' => $data]));
+        return view('tasks.show', array_merge($structure, ['data' => $data, 'task' => $data]));
     }
 
     public function create()
@@ -202,10 +213,28 @@ class TaskController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            ...(new Task())->getValidationRules()
+            ...(new Task())->getValidationRules(),
+            'ruangs' => 'array',
+            'ruangs.*.id' => 'required|exists:ruangs,id',
+
+            'terapis' => 'array',
+            'terapis.*.id' => 'required|exists:terapis,id'
         ]);
 
-        $object = Task::create($validatedData);
+        DB::transaction(function () use ($validatedData) {
+
+            $object = Task::create($validatedData);
+            if (isset($validatedData['ruangs'])) {
+                foreach ($validatedData['ruangs'] as $ruang) {
+                    $object->ruangs()->attach($ruang['id']);
+                }
+            }
+            if (isset($validatedData['terapis'])) {
+                foreach ($validatedData['terapis'] as $terapis) {
+                    $object->terapis()->attach($terapis['id']);
+                }
+            }
+        });
 
         return redirect()->route('tasks.index')->with('success', 'Task created successfully.');
     }
@@ -214,16 +243,35 @@ class TaskController extends Controller
     {
         $structure = $object->structure();
         $data = $object;
-        return view('dynamiccrud.edit', array_merge($structure, ['data' => $data]));
+        // dd($structure, $data);
+
+        $ruang_options = Ruang::where('cabang_id', $data->cabang_id)->pluck('name', 'id')->toArray();
+        $terapis_options = Terapis::where('cabang_id', $data->cabang_id)->pluck('name', 'id')->toArray();
+
+        return view('tasks.edit', array_merge($structure, ['data' => $data, 'ruang_options' => $ruang_options, 'terapis_options' => $terapis_options]));
     }
 
     public function update(Request $request, Task $object)
     {
+        // dd($request->all());
         $validatedData = $request->validate([
-            ...(new Task())->getValidationRules()
+            ...(new Task())->getValidationRules(),
+            'ruangs' => 'array',
+            'ruangs.*.id' => 'required|exists:ruangs,id',
+
+            'terapis' => 'array',
+            'terapis.*.id' => 'required|exists:terapis,id'
         ]);
 
-        $object->update($validatedData);
+        DB::transaction(function () use ($object, $validatedData) {
+            $object->update($validatedData);
+            if (isset($validatedData['ruangs'])) {
+                $object->ruangs()->sync(array_column($validatedData['ruangs'], 'id'));
+            }
+            if (isset($validatedData['terapis'])) {
+                $object->terapis()->sync(array_column($validatedData['terapis'], 'id'));
+            }
+        });
 
         return redirect()->route('tasks.index')->with('success', 'Task updated successfully.');
     }

@@ -22,9 +22,11 @@
         </div>
         <div class="flex gap-2">
             @if(auth()->user()->hasPermission('edit-' . $table))
+            @if($penjualan->status !== 'completed')
             <a href="{{ route($table . '.edit', ['object' => $penjualan->id]) }}">
                 <x-button type="primary">{{ __('Edit Order') }}</x-button>
             </a>
+            @endif
             @endif
 
             <a href="{{ route($table . '.cetak', ['object' => $penjualan->id]) }}">

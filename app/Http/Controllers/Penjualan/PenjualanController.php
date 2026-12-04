@@ -7,6 +7,7 @@ use App\Models\Cabang;
 use App\Models\Layanan\Layanan;
 use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
+use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -126,7 +127,11 @@ class PenjualanController extends Controller
                     }
 
                     if (auth()->user()->hasPermission('edit-penjualans')) {
-                        $actions .= '<a href="' . route('penjualans.edit', $penjualan) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                        // penjualan yang sudah completed, tidak bisa di edit
+                        if ($penjualan->status !== 'completed') {
+                            $actions .= '<a href="' . route('penjualans.edit', $penjualan) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                        }
+                        
                     }
 
                     if (auth()->user()->hasPermission('delete-penjualans')) {
@@ -280,7 +285,7 @@ class PenjualanController extends Controller
         // dd($validatedData);
 
 
-        DB::transaction(function () use ($validatedData, $request) {
+        $task = DB::transaction(function () use ($validatedData, $request) {
 
             // Simpan data pembelian
             $penjualan = Penjualan::create(
@@ -320,9 +325,22 @@ class PenjualanController extends Controller
                     'nominal' => $request->pembayaran_pertama,
                 ]);
             }
+
+
+            //buat task
+            $task = Task::create([
+                'title' => $penjualan->no_invoice . ' #' . $penjualan->pelanggan->name,
+                'keterangan' => 'Follow up untuk penjualan #' . $penjualan->no_invoice,
+                'penjualan_id' => $penjualan->id,
+                'cabang_id' => $penjualan->cabang_id,
+                'start_at' => $penjualan->start_at,
+                'end_at' => $penjualan->end_at,
+            ]);
+
+            return $task;
         });
 
-        return redirect()->route('penjualans.index')->with('success', 'Penjualan created successfully.');
+        return redirect()->route('tasks.edit', $task->id)->with('success', 'Penjualan created successfully.');
     }
 
     public function edit(Penjualan $object)
@@ -399,7 +417,7 @@ class PenjualanController extends Controller
             }
         });
 
-        return redirect()->route('penjualans.index')->with('success', 'Penjualan updated successfully.');
+        return redirect()->route('penjualans.show', $object->id)->with('success', 'Penjualan updated successfully.');
     }
 
     public function destroy(Penjualan $object)

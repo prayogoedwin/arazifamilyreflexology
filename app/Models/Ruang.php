@@ -138,6 +138,30 @@ class Ruang extends Model
         return $this->belongsTo(Cabang::class);
     }
 
+    public function tasks()
+    {
+        return $this->belongsToMany(Task::class, 'task_ruangs', 'ruang_id', 'task_id');
+    }
+
+    public function status()
+    {
+        //jika ada task yang task->start_at dan end_at mencakup waktu sekarang, maka statusnya 'in_progress'
+        $currentTime = now();
+
+        $inProgressTask = $this->tasks()->where('start_at', '<=', $currentTime)->where('end_at', '>=', $currentTime)->first();
+        if ($inProgressTask) {
+            return 'busy';
+        }
+        return 'available';
+    }
+
+    public function currentTask()
+    {
+        $currentTime = now();
+        return $this->tasks()->where('start_at', '<=', $currentTime)->where('end_at', '>=', $currentTime)->first();
+    }
+
+
     public function getValidationRules(): array
     {
         $structure = $this->structure();

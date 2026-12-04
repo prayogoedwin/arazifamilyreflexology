@@ -231,6 +231,11 @@ class Terapis extends Model
         return $this->belongsTo(Cabang::class);
     }
 
+    public function tasks()
+    {
+        return $this->belongsToMany(Task::class, 'task_terapis', 'terapis_id', 'task_id');
+    }
+
 
     public function getValidationRules(): array
     {

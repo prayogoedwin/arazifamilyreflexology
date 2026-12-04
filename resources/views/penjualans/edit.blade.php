@@ -97,6 +97,13 @@
                 </div>
                 @break
 
+                @case('time')
+                <div class="mb-4">
+                    <x-forms.input :label="$label" :name="$name" type="datetime-local"
+                        :value="old($name, $current)" :required="$required" />
+                </div>
+                @break
+
                 @case('textarea')
                 <div class="mb-4">
                     <x-forms.textarea :label="$label" :name="$name"

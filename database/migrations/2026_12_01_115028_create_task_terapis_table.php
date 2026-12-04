@@ -14,9 +14,9 @@ return new class extends Migration
         //pivot table for tasks and terapis
         Schema::create('task_terapis', function (Blueprint $table) {
             $table->foreignId('task_id')->constrained('tasks')->onDelete('cascade');
-            $table->foreignId('terapi_id')->constrained('terapis')->onDelete('cascade');
+            $table->foreignId('terapis_id')->constrained('terapis')->onDelete('cascade');
 
-            $table->primary(['task_id', 'terapi_id']);
+            $table->primary(['task_id', 'terapis_id']);
         });
     }
 
