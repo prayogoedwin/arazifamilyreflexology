@@ -330,7 +330,7 @@ class PenjualanController extends Controller
             //buat task
             $task = Task::create([
                 'title' => $penjualan->no_invoice . ' #' . $penjualan->pelanggan->name,
-                'keterangan' => 'Follow up untuk penjualan #' . $penjualan->no_invoice,
+                'keterangan' => 'Task untuk penjualan #' . $penjualan->no_invoice,
                 'penjualan_id' => $penjualan->id,
                 'cabang_id' => $penjualan->cabang_id,
                 'start_at' => $penjualan->start_at,
