@@ -2,8 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Ruang;
+use App\Models\Task;
 use App\Models\Terapis;
+use Carbon\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\Facades\DataTables;
 
 
@@ -29,28 +34,28 @@ class TerapisController extends Controller
         if (request()->ajax()) {
 
             $objects = Terapis::with('cabang');
-            
+
             return DataTables::of($objects)
                 ->addIndexColumn()
-                
+
                 ->addColumn('actions', function ($row) {
                     $actions = '';
-                    
+
                     if (auth()->user()->hasPermission('show-terapis')) {
                         $actions .= '<a href="' . route('terapis.show', $row) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
                     }
-                    
+
                     if (auth()->user()->hasPermission('edit-terapis')) {
                         $actions .= '<a href="' . route('terapis.edit', $row) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                     }
-                    
+
                     if (auth()->user()->hasPermission('delete-terapis')) {
                         $actions .= '<form action="' . route('terapis.destroy', $row) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
                             ' . csrf_field() . method_field('DELETE') . '
                             <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
                         </form>';
                     }
-                    
+
                     return $actions;
                 })
                 ->editColumn('created_at', function ($row) {
@@ -65,7 +70,87 @@ class TerapisController extends Controller
     {
         $structure = $object->structure();
         $data = $object;
-        return view('dynamiccrud.show', array_merge($structure, ['data' => $data]));
+
+        $countBooking = $object->tasks()
+            ->whereHas('penjualan', function ($query) {
+                $query->where('status', 'booking');
+            })
+            ->count();
+        $countInProgress = $object->tasks()
+            ->whereHas('penjualan', function ($query) {
+                $query->where('status', 'in_progress');
+            })
+            ->count();
+        $countCompleted = $object->tasks()
+            ->whereHas('penjualan', function ($query) {
+                $query->where('status', 'completed');
+            })
+            ->count();
+        $countCancelled = $object->tasks()
+            ->whereHas('penjualan', function ($query) {
+                $query->where('status', 'cancelled');
+            })
+            ->count();
+
+        return view('terapis.show', array_merge($structure, ['terapis' => $data, 'countBooking' => $countBooking, 'countInProgress' => $countInProgress, 'countCompleted' => $countCompleted, 'countCancelled' => $countCancelled]));
+    }
+
+    public function timeline(Request $request, Terapis $object)
+    {
+        $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+        ]);
+
+        $date = Carbon::parse($request->date);
+
+        $start = $date->copy()->startOfDay();
+        $end = $date->copy()->endOfDay();
+
+        $ruangs = Ruang::query();
+
+
+
+        $ruangs->where('cabang_id', $object->cabang_id);
+
+        $ruangs = $ruangs->orderBy('name')->get();
+
+
+        $tasks = Task::with([
+            'ruangs:id,name',
+            'terapis:id,name',
+        ])
+            ->where('start_at', '<=', $end)
+            ->where('end_at', '>=', $start)
+            ->whereHas('terapis', function ($query) use ($object) {
+                $query->where('terapis.id', $object->id);
+            });
+
+        $tasks->where('cabang_id', $object->cabang_id);
+        $tasks = $tasks->get();
+
+        return response()->json([
+            'date' => $date->toDateString(),
+
+            'rooms' => $ruangs->map(fn($ruang) => [
+                'id' => $ruang->id,
+                'name' => $ruang->name,
+            ]),
+
+            'tasks' => $tasks->map(fn($task) => [
+                'id' => $task->id,
+                'title' => $task->title,
+                'keterangan' => $task->keterangan,
+                'start_at' => $task->start_at,
+                'end_at' => $task->end_at,
+
+                'rooms' => $task->ruangs->map(fn($ruang) => [
+                    'id' => $ruang->id,
+                    'name' => $ruang->name,
+                ]),
+
+                'terapis' => $task->terapis->pluck('name'),
+            ]),
+        ]);
     }
 
     public function create()
@@ -80,6 +165,18 @@ class TerapisController extends Controller
         $validatedData = $request->validate([
             ...$this->model->getValidationRules()
         ]);
+
+        //image handling
+        if ($request->has('foto_url')) {
+            // dd('masuk sini');
+
+            //format file = terapis_cabangid_#name.apk
+
+            $file = $request->file('foto_url');
+            $filename = 'terapis_' . $validatedData['cabang_id'] . '_#' . ($validatedData['name']) . '.' . $file->getClientOriginalExtension();
+            $file->storeAs('foto_terapis', $filename, 'public');
+            $validatedData['foto_url'] = $filename;
+        }
 
         $object = Terapis::create($validatedData);
 
@@ -98,6 +195,24 @@ class TerapisController extends Controller
         $validatedData = $request->validate([
             ...$this->model->getValidationRules()
         ]);
+
+        //image handling
+        if ($request->has('foto_url')) {
+            // dd('masuk sini');
+
+            //delete old image if exists
+            if ($object->foto_url) {
+                Storage::disk('public')->delete('foto_terapis/' . $object->foto_url);
+            }
+
+            //format file = terapis_cabangid_slug(name).apk
+
+            $file = $request->file('foto_url');
+            $filename = 'terapis_' . $validatedData['cabang_id'] . '_' . Str::slug($validatedData['name']) . '.' . $file->getClientOriginalExtension();
+            $file->storeAs('foto_terapis', $filename, 'public');
+            //full link
+            $validatedData['foto_url'] = Storage::url('foto_terapis/' . $filename);
+        }
 
         $object->update($validatedData);
 
