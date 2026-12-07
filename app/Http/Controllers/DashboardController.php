@@ -14,17 +14,29 @@ class DashboardController extends Controller
 {
     public function index(Request $request)
     {
+        // dd($request->all(), session()->all());
+        //hanya owner, admin dan super-admin yang bisa masuk dashboard tanpa ada session
+        if (!session()->has('selected_cabang_id') && !auth()->user()->hasRoles(['owner', 'admin', 'super-admin'])) {
+            //redirect ke penjualan untuk pilih cabang
+            return redirect()->route('penjualans.index');
+        }
 
+        $bisaPilihCabang = auth()->user()->hasRoles(['owner', 'admin', 'super-admin']);
+
+        $selectedCabangId = null;
+        if (session()->has('selected_cabang_id')) {
+            $selectedCabangId = session('selected_cabang_id');
+        }
+        if ($bisaPilihCabang && $request->has('cabang') && $request->input('cabang') != '') {
+            $selectedCabangId = $request->input('cabang');
+        }
 
 
         $orders = Penjualan::query();
         $cabangs = Cabang::get();
 
-        if ($request->has('cabang')) {
-            $selectedCabangId = $request->input('cabang');
+        if ($selectedCabangId) {
             $orders->where('cabang_id', $selectedCabangId);
-        } else {
-            $selectedCabangId = null;
         }
 
         $selectedDate = now()->format('Y-m-d');
@@ -42,7 +54,7 @@ class DashboardController extends Controller
         // dd($selectedCabangId, $selectedDate);
 
 
-        return view('dashboard', compact('totalOrders', 'countComplete', 'countCancelled', 'countProgress', 'countBooking', 'selectedDate', 'cabangs', 'selectedCabangId'));
+        return view('dashboard', compact('totalOrders', 'countComplete', 'countCancelled', 'countProgress', 'countBooking', 'selectedDate', 'cabangs', 'selectedCabangId', 'bisaPilihCabang'));
     }
 
     public function ruangTable(Request $request)

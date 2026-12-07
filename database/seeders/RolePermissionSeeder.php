@@ -137,6 +137,16 @@ class RolePermissionSeeder extends Seeder
                 'edit-penjualans',
                 'delete-penjualans',
 
+                //task permissions
+                'view-tasks',
+                'show-tasks',
+                'create-tasks',
+                'edit-tasks',
+                'delete-tasks',
+
+                //dashboard permissions
+                'view-dashboard',
+
             ])->pluck('id')
         );
 
@@ -148,6 +158,16 @@ class RolePermissionSeeder extends Seeder
                 'create-penjualans',
                 'edit-penjualans',
                 'delete-penjualans',
+
+                //task permissions
+                'view-tasks',
+                'show-tasks',
+                'create-tasks',
+                'edit-tasks',
+                'delete-tasks',
+
+                //dashboard permissions
+                'view-dashboard',
             ])->pluck('id')
         );
 

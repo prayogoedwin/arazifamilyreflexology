@@ -32,7 +32,7 @@
 
                 </div>
 
-
+                @if($bisaPilihCabang)
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl mb-4">
                     <!-- Type Select Group -->
                     <div class="flex-1">
@@ -52,6 +52,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
 
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl">
 
