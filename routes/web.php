@@ -165,6 +165,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('penjualans/create', [PenjualanController::class, 'create'])->name('penjualans.create')->middleware('permission:create-penjualans');
     Route::post('penjualans', [PenjualanController::class, 'store'])->name('penjualans.store')->middleware('permission:create-penjualans');
     Route::get('penjualans/{object}', [PenjualanController::class, 'show'])->name('penjualans.show')->middleware('permission:show-penjualans');
+    Route::get('penjualans/{object}/printOrder', [PenjualanController::class, 'printOrder'])->name('penjualans.printOrder')->middleware('permission:show-penjualans');
     Route::get('penjualans/{object}/cetak', [PenjualanController::class, 'cetak'])->name('penjualans.cetak')->middleware('permission:show-penjualans');
     Route::get('penjualans/{object}/edit', [PenjualanController::class, 'edit'])->name('penjualans.edit')->middleware('permission:edit-penjualans');
     Route::post('penjualans/{object}/storePembayaran', [PenjualanController::class, 'storePembayaran'])->name('penjualans.storePembayaran')->middleware('permission:edit-penjualans');

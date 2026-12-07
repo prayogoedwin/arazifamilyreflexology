@@ -7,6 +7,7 @@ use App\Models\Cabang;
 use App\Models\Layanan\Layanan;
 use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
+use App\Models\Setting;
 use App\Models\Task;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -160,6 +161,13 @@ class PenjualanController extends Controller
         $printWA = $this->generateWaUrl($object);
 
         return view('penjualans.show', array_merge($structure, ['data' => $data, 'penjualan' => $object, 'printWA' => $printWA]));
+    }
+
+    public function printOrder(Penjualan $object)
+    {
+        $data = $object->load('pelanggan', 'layanans', 'details', 'cabang');
+        $setting = Setting::allAsObject();
+        return response()->json(['data' => $data, 'setting' => $setting]);
     }
 
     private function generateWaUrl(Penjualan $penjualan)

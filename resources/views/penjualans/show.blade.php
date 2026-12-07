@@ -29,9 +29,9 @@
             @endif
             @endif
 
-            <a href="{{ route($table . '.cetak', ['object' => $penjualan->id]) }}">
-                <x-button type="primary">{{ __('Cetak Order') }}</x-button>
-            </a>
+
+            <x-button id="btnPrint" type="primary">{{ __('Cetak Order') }}</x-button>
+
 
             <a href="{{ $printWA }}" target="_blank" rel="noopener noreferrer">
                 <x-button type="primary">{{ __('Cetak WA') }}</x-button>
@@ -309,6 +309,308 @@
         function closeModalPembayaran() {
             document.getElementById('modalPembayaran').style.display = 'none';
         }
+    </script>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.min.js"></script>
+    <input type="hidden" id="dataId" value="{{ $penjualan->id }}">
+    <input type="hidden" id="urlPrintOrder" value="{{ route('penjualans.printOrder', ['object' => $penjualan->id]) }}">
+
+
+    <script>
+        // ============ ESC/POS Commands ============
+        const ESC = 0x1B;
+        const GS = 0x1D;
+        const LF = 0x0A;
+        const CR = 0x0D;
+
+        const ESCPOS = {
+            init: [ESC, 0x40], // Initialize
+            alignLeft: [ESC, 0x61, 0x00],
+            alignCenter: [ESC, 0x61, 0x01],
+            alignRight: [ESC, 0x61, 0x02],
+            boldOn: [ESC, 0x45, 0x01],
+            boldOff: [ESC, 0x45, 0x00],
+            doubleOn: [ESC, 0x21, 0x30], // Double width + height
+            doubleOff: [ESC, 0x21, 0x00],
+            underlineOn: [ESC, 0x2D, 0x01],
+            underlineOff: [ESC, 0x2D, 0x00],
+            feed: [LF],
+            feedLines: (n) => [ESC, 0x64, n], // Feed n lines
+            cut: [GS, 0x56, 0x42, 0x00], // Full cut
+            cutPartial: [GS, 0x56, 0x01], // Partial cut
+            // Font size (58mm: 32 chars, 80mm: 48 chars)
+        };
+
+        // ============ Serial Port Manager ============
+
+
+        const btnPrint = document.getElementById('btnPrint');
+        const btnTest = document.getElementById('btnTest');
+
+        const urlPrintOrder = document.getElementById('urlPrintOrder').value;
+        const dataId = document.getElementById('dataId').value;
+
+        
+
+        // Cek dukungan browser
+        if (!('usb' in navigator)) {
+            alert('Browser tidak mendukung Web usb API. Gunakan Chrome/Edge terbaru.');
+            btnConnect.disabled = true;
+        }
+
+        let device = null;
+        let epOut = null;
+        let ifaceNum = null;
+
+
+        // ============ Helper: Text to Uint8Array ============
+        function textBytes(text) {
+            // Encode UTF-8 ke bytes
+            return new TextEncoder().encode(text);
+        }
+
+        function concatBytes(...arrays) {
+            const total = arrays.reduce((sum, a) => sum + a.length, 0);
+            const out = new Uint8Array(total);
+            let off = 0;
+            for (const a of arrays) {
+                out.set(a, off);
+                off += a.length;
+            }
+            return out;
+        }
+
+        // ============ Format Line (kiri-kanan) ============
+        // width: 32 untuk 58mm, 48 untuk 80mm
+        function lineLR(left, right, width = 32) {
+            const space = width - left.length - right.length;
+            if (space <= 0) return left + ' ' + right + '\n';
+            return left + ' '.repeat(space) + right + '\n';
+        }
+
+        function divider(char = '-', width = 32) {
+            return char.repeat(width) + '\n';
+        }
+
+        // ============ Kirim Bytes ke Printer ============
+        async function sendBytes(bytes) {
+            if (!device || epOut === null) throw new Error('Printer belum connect');
+            const CHUNK = 512;
+            for (let i = 0; i < bytes.length; i += CHUNK) {
+                await device.transferOut(epOut, bytes.slice(i, i + CHUNK));
+            }
+        }
+        // ============ Build Struk ============
+        // ============ Setting default (bisa di-override dari API: response.setting) ============
+        const DEFAULT_SETTING = {
+            print_title: null, // null = pakai nama cabang
+            width: 32, // 58mm = 32, 80mm = 48
+            timezone: 'Asia/Jakarta',
+            show_poin: true, // tampilkan poin (hanya untuk member)
+            footer: ['Terima kasih', 'Sampai jumpa kembali'],
+        };
+
+        // ============ Helper ============
+        const rp = (n) => 'Rp ' + (Number(n) || 0).toLocaleString('id-ID');
+
+        // Printer thermal tidak bisa emoji / karakter non-ASCII
+        const ascii = (s) => String(s ?? '').replace(/[^\x20-\x7E\n]/g, '');
+
+        function fmtDate(iso, tz) {
+            const d = new Date(iso);
+            const tgl = d.toLocaleDateString('id-ID', {
+                timeZone: tz,
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+            const jam = d.toLocaleTimeString('id-ID', {
+                timeZone: tz,
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false
+            }).replace('.', ':');
+            return {
+                tgl,
+                jam
+            };
+        }
+
+        function wrapText(text, width) {
+            const words = ascii(text).split(/\s+/).filter(Boolean);
+            const lines = [];
+            let cur = '';
+            for (const w of words) {
+                if ((cur + ' ' + w).trim().length > width) {
+                    if (cur) lines.push(cur);
+                    cur = w;
+                } else {
+                    cur = (cur + ' ' + w).trim();
+                }
+            }
+            if (cur) lines.push(cur);
+            return lines.join('\n') + '\n';
+        }
+
+        // ============ Build Struk ============
+        function buildReceipt(data, setting = {}) {
+            const S = {
+                ...DEFAULT_SETTING,
+                ...setting
+            };
+            const W = S.width;
+            const t = (s) => textBytes(ascii(s));
+            const cabang = data.cabang || {};
+            const pelanggan = data.pelanggan || {};
+
+            // Hitung qty per layanan dari details (1 baris detail = 1 qty)
+            const qtyMap = {};
+            (data.details || []).forEach(d => {
+                qtyMap[d.layanan_id] = (qtyMap[d.layanan_id] || 0) + 1;
+            });
+
+            const items = (data.layanans || []).map(l => {
+                const qty = qtyMap[l.id] || 1;
+                return {
+                    name: l.name,
+                    qty,
+                    harga: l.harga,
+                    poin: l.poin || 0,
+                    subtotal: qty * l.harga
+                };
+            });
+
+            const total = items.reduce((s, i) => s + i.subtotal, 0);
+            const totalPoin = items.reduce((s, i) => s + i.poin * i.qty, 0);
+
+            const mulai = fmtDate(data.start_at, S.timezone);
+            const selesai = fmtDate(data.end_at, S.timezone);
+            const dicetak = fmtDate(new Date().toISOString(), S.timezone);
+
+            const p = [];
+            const push = (...a) => p.push(...a);
+
+            push(new Uint8Array(ESCPOS.init));
+
+            // ----- Header -----
+            push(new Uint8Array(ESCPOS.alignCenter), new Uint8Array(ESCPOS.boldOn), new Uint8Array(ESCPOS.doubleOn));
+            push(t((S.print_title || cabang.name || '') + '\n'));
+            push(new Uint8Array(ESCPOS.doubleOff), new Uint8Array(ESCPOS.boldOff));
+            if (S.print_title && cabang.name) push(t(cabang.name + '\n'));
+            if (cabang.alamat) push(t(wrapText(cabang.alamat, W)));
+            if (cabang.no_telp) push(t('Telp: ' + cabang.no_telp + '\n'));
+            push(t(divider('=', W)));
+
+            // ----- Info transaksi -----
+            push(new Uint8Array(ESCPOS.alignLeft));
+            push(t(lineLR('No', data.no_invoice || '-', W)));
+            push(t(lineLR('Status', String(data.status || '-').toUpperCase(), W)));
+            push(t(lineLR('Tgl', mulai.tgl, W)));
+            push(t(lineLR('Jam', `${mulai.jam} - ${selesai.jam}`, W)));
+            push(t(divider('-', W)));
+
+            // ----- Pelanggan -----
+            push(t(lineLR('Pelanggan', pelanggan.name || '-', W)));
+            if (pelanggan.no_telp) push(t(lineLR('Telp', pelanggan.no_telp, W)));
+            if (pelanggan.is_member) push(t(lineLR('Member', 'Ya', W)));
+            push(t(divider('-', W)));
+
+            // ----- Items -----
+            for (const it of items) {
+                push(t(wrapText(it.name, W)));
+                push(t(lineLR(`  ${it.qty} x ${it.harga.toLocaleString('id-ID')}`,
+                    it.subtotal.toLocaleString('id-ID'), W)));
+            }
+            push(t(divider('-', W)));
+
+            // ----- Total -----
+            push(new Uint8Array(ESCPOS.boldOn));
+            push(t(lineLR('TOTAL', rp(total), W)));
+            push(new Uint8Array(ESCPOS.boldOff));
+
+            if (S.show_poin && pelanggan.is_member && totalPoin > 0) {
+                push(t(lineLR('Poin didapat', String(totalPoin), W)));
+            }
+            push(t(divider('=', W)));
+
+            // ----- Footer -----
+            push(new Uint8Array(ESCPOS.alignCenter));
+            (Array.isArray(S.footer) ? S.footer : [S.footer]).forEach(f => push(t(f + '\n')));
+            push(t(`Dicetak: ${dicetak.tgl} ${dicetak.jam}\n`));
+
+            push(new Uint8Array(ESCPOS.feedLines(4)));
+            push(new Uint8Array(ESCPOS.cut));
+
+            return concatBytes(...p);
+        }
+
+        async function printPenjualan(id) {
+            const res = await fetch(`${urlPrintOrder}`, {
+                headers: {
+                    Accept: 'application/json'
+                }
+            });
+            const json = await res.json();
+            // json.data = data penjualan, json.setting = (opsional) setting tambahan
+            await sendBytes(buildReceipt(json.data, json.setting));
+        }
+
+        // ============ Print ============
+        btnPrint.addEventListener('click', async () => {
+            try {
+                await connectPrinter();
+                const bytes = await printPenjualan(dataId);
+                await sendBytes(bytes);
+                alert('✅ Struk berhasil dicetak!');
+            } catch (err) {
+                console.error(err);
+                alert('❌ Gagal print: ' + err.message);
+            }
+        });
+
+        async function connectPrinter() {
+            try {
+                device = await navigator.usb.requestDevice({
+                    filters: []
+                });
+                await device.open();
+                if (device.configuration === null) await device.selectConfiguration(1);
+
+                // Cari interface yang punya endpoint bulk OUT (prioritas class 7 = printer)
+                let found = null;
+                for (const iface of device.configuration.interfaces) {
+                    for (const alt of iface.alternates) {
+                        const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+                        if (ep && (!found || alt.interfaceClass === 7)) {
+                            found = {
+                                num: iface.interfaceNumber,
+                                alt: alt.alternateSetting,
+                                ep: ep.endpointNumber
+                            };
+                        }
+                    }
+                }
+                if (!found) throw new Error('Endpoint OUT tidak ditemukan');
+
+                await device.claimInterface(found.num);
+                if (found.alt !== 0) await device.selectAlternateInterface(found.num, found.alt);
+
+                ifaceNum = found.num;
+                epOut = found.ep;
+            } catch (err) {
+                console.error(err);
+                alert('Gagal connect: ' + err.message);
+                try {
+                    await device?.close();
+                } catch {}
+                device = null;
+            }
+        }
+
+
+
+        
     </script>
 
 </x-layouts.app>

@@ -82,8 +82,7 @@ Nasi Goreng:1:25000</textarea>
         };
 
         // ============ Serial Port Manager ============
-        let port = null;
-        let writer = null;
+        
 
         const btnConnect = document.getElementById('btnConnect');
         const btnDisconnect = document.getElementById('btnDisconnect');
@@ -99,43 +98,68 @@ Nasi Goreng:1:25000</textarea>
         }
 
         // Cek dukungan browser
-        if (!('serial' in navigator)) {
-            alert('Browser tidak mendukung Web Serial API. Gunakan Chrome/Edge terbaru.');
+        if (!('usb' in navigator)) {
+            alert('Browser tidak mendukung Web usb API. Gunakan Chrome/Edge terbaru.');
             btnConnect.disabled = true;
         }
 
+        let device = null;
+        let epOut = null;
+        let ifaceNum = null;
+
         btnConnect.addEventListener('click', async () => {
             try {
-                port = await navigator.serial.requestPort();
-                // Baud rate umum thermal printer: 9600, 19200, 38400, 115200
-                await port.open({
-                    baudRate: 9600,
-                    dataBits: 8,
-                    stopBits: 1,
-                    parity: 'none'
+                device = await navigator.usb.requestDevice({
+                    filters: []
                 });
-                writer = port.writable.getWriter();
-                updateStatus('Connected', true);
+                await device.open();
+                if (device.configuration === null) await device.selectConfiguration(1);
+
+                // Cari interface yang punya endpoint bulk OUT (prioritas class 7 = printer)
+                let found = null;
+                for (const iface of device.configuration.interfaces) {
+                    for (const alt of iface.alternates) {
+                        const ep = alt.endpoints.find(e => e.direction === 'out' && e.type === 'bulk');
+                        if (ep && (!found || alt.interfaceClass === 7)) {
+                            found = {
+                                num: iface.interfaceNumber,
+                                alt: alt.alternateSetting,
+                                ep: ep.endpointNumber
+                            };
+                        }
+                    }
+                }
+                if (!found) throw new Error('Endpoint OUT tidak ditemukan');
+
+                await device.claimInterface(found.num);
+                if (found.alt !== 0) await device.selectAlternateInterface(found.num, found.alt);
+
+                ifaceNum = found.num;
+                epOut = found.ep;
+                updateStatus(`Connected (${device.productName || 'USB'})`, true);
             } catch (err) {
                 console.error(err);
                 alert('Gagal connect: ' + err.message);
+                try {
+                    await device?.close();
+                } catch {}
+                device = null;
             }
         });
 
         btnDisconnect.addEventListener('click', async () => {
             try {
-                if (writer) {
-                    writer.releaseLock();
-                    writer = null;
+                if (device) {
+                    await device.releaseInterface(ifaceNum);
+                    await device.close();
                 }
-                if (port) {
-                    await port.close();
-                    port = null;
-                }
-                updateStatus('Disconnected', false);
             } catch (err) {
                 console.error(err);
             }
+            device = null;
+            epOut = null;
+            ifaceNum = null;
+            updateStatus('Disconnected', false);
         });
 
         // ============ Helper: Text to Uint8Array ============
@@ -169,15 +193,12 @@ Nasi Goreng:1:25000</textarea>
 
         // ============ Kirim Bytes ke Printer ============
         async function sendBytes(bytes) {
-            if (!writer) throw new Error('Printer belum connect');
-            // Chunk agar tidak overflow (beberapa printer lambat)
-            const CHUNK = 256;
+            if (!device || epOut === null) throw new Error('Printer belum connect');
+            const CHUNK = 512;
             for (let i = 0; i < bytes.length; i += CHUNK) {
-                await writer.write(bytes.slice(i, i + CHUNK));
-                await new Promise(r => setTimeout(r, 20)); // jeda antar chunk
+                await device.transferOut(epOut, bytes.slice(i, i + CHUNK));
             }
         }
-
         // ============ Build Struk ============
         function buildReceipt() {
             const W = 32; // 58mm = 32, ganti 48 untuk 80mm
@@ -233,7 +254,7 @@ Nasi Goreng:1:25000</textarea>
 
             // Footer
             parts.push(new Uint8Array(ESCPOS.alignCenter));
-            parts.push(textBytes('Terima Kasih 🙏\n'));
+            parts.push(textBytes('Terima Kasih \n'));
             parts.push(textBytes('Selamat Berbelanja Kembali\n'));
 
             // Feed & Cut
