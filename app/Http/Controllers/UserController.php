@@ -119,8 +119,10 @@ class UserController extends Controller
     {
         $roles = Role::orderBy('name')->pluck('name', 'id');
         $user->load('roles');
+        
+        $currentUserRole = $user->roles->first()->id ?? null;
 
-        return view('users.edit', compact('user', 'roles'));
+        return view('users.edit', compact('user', 'roles', 'currentUserRole'));
     }
 
     public function update(Request $request, User $user): RedirectResponse
