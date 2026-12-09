@@ -28,7 +28,9 @@ class LayananController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = Layanan::query()->with('layananKategori');
+            $objects = Layanan::query()
+            ->select('layanans.*')
+            ->with('layananKategori');
             
             return DataTables::of($objects)
                 ->addIndexColumn()

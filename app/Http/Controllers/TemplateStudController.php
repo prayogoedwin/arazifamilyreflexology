@@ -30,7 +30,9 @@ class TemplateStudController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = TemplateStud::query();
+            $objects = TemplateStud::query()
+            ->select('template_studs.*')
+            ;
             
             return DataTables::of($objects)
                 ->addIndexColumn()
