@@ -6,6 +6,7 @@ use App\Models\Cabang;
 use App\Models\Penjualan\Penjualan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Builder;
 
 
 class Task extends Model
@@ -24,6 +25,11 @@ class Task extends Model
         'deleted_by',
     ];
 
+    protected $casts = [
+        'start_at' => 'datetime',
+        'end_at' => 'datetime',
+    ];
+
     protected static function booted()
     {
         static::creating(function ($model) {
@@ -33,14 +39,14 @@ class Task extends Model
             }
         });
 
-        
+
 
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
             }
         });
-        
+
 
 
         static::deleting(function ($model) {
@@ -104,7 +110,7 @@ class Task extends Model
                     'inShowPage' => true,
                 ],
 
-                
+
                 [
                     'name' => 'start_at',
                     'data' => 'start_at',
@@ -165,7 +171,7 @@ class Task extends Model
     //untuk keluaran api
     public function transformed()
     {
-        
+
         return [
             'id' => $this->id,
             'title' => $this->title,
@@ -195,6 +201,15 @@ class Task extends Model
     public function penjualan()
     {
         return $this->belongsTo(Penjualan::class, 'penjualan_id');
+    }
+
+
+    public function scopeOverlapping(Builder $query, $startAt, $endAt, ?int $exceptId = null): Builder
+    {
+        return $query
+            ->where('start_at', '<', $endAt)
+            ->where('end_at', '>', $startAt)
+            ->when($exceptId, fn($q) => $q->where('id', '!=', $exceptId));
     }
 
     public function getValidationRules(): array

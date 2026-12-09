@@ -10,6 +10,7 @@ use App\Models\Terapis;
 use App\Http\Controllers\Controller;
 use App\Models\Task;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Yajra\DataTables\Facades\DataTables;
 
 class TaskController extends Controller
@@ -117,8 +118,7 @@ class TaskController extends Controller
             'terapis:id,name',
         ])
             ->where('start_at', '<=', $end)
-            ->where('end_at', '>=', $start)
-            ;
+            ->where('end_at', '>=', $start);
 
         if ($request->has('cabang_id') && $request->input('cabang_id') != '') {
             $tasks->where('cabang_id', $request->input('cabang_id'));
@@ -188,8 +188,11 @@ class TaskController extends Controller
 
                     return $actions;
                 })
-                ->editColumn('created_at', function ($row) {
-                    return $row->created_at ? $row->created_at->format('Y-m-d H:i:s') : '';
+                ->editColumn('start_at', function ($row) {
+                    return $row->start_at ? $row->start_at->format('Y-m-d H:i') : '';
+                })
+                ->editColumn('end_at', function ($row) {
+                    return $row->end_at ? $row->end_at->format('Y-m-d H:i') : '';
                 })
                 ->rawColumns(['actions',])
                 ->make(true);
@@ -223,17 +226,42 @@ class TaskController extends Controller
 
         DB::transaction(function () use ($validatedData) {
 
+            $ruangIds   = collect($validatedData['ruangs'] ?? [])->pluck('id')->unique()->values();
+            $terapisIds = collect($validatedData['terapis'] ?? [])->pluck('id')->unique()->values();
+
+            // Cek bentrok ruang
+            if ($ruangIds->isNotEmpty()) {
+                $ruangBentrok = Ruang::whereIn('id', $ruangIds)
+                    ->whereHas('tasks', function ($q) use ($validatedData) {
+                        $q->overlapping($validatedData['start_at'], $validatedData['end_at']);
+                    })
+                    ->pluck('nama');
+
+                if ($ruangBentrok->isNotEmpty()) {
+                    throw ValidationException::withMessages([
+                        'ruangs' => 'Ruang sudah terpakai pada waktu tersebut: ' . $ruangBentrok->implode(', '),
+                    ]);
+                }
+            }
+
+            // Cek bentrok terapis
+            if ($terapisIds->isNotEmpty()) {
+                $terapisBentrok = Terapis::whereIn('id', $terapisIds)
+                    ->whereHas('tasks', function ($q) use ($validatedData) {
+                        $q->overlapping($validatedData['start_at'], $validatedData['end_at']);
+                    })
+                    ->pluck('nama');
+
+                if ($terapisBentrok->isNotEmpty()) {
+                    throw ValidationException::withMessages([
+                        'terapis' => 'Terapis sudah ada jadwal pada waktu tersebut: ' . $terapisBentrok->implode(', '),
+                    ]);
+                }
+            }
+
             $object = Task::create($validatedData);
-            if (isset($validatedData['ruangs'])) {
-                foreach ($validatedData['ruangs'] as $ruang) {
-                    $object->ruangs()->attach($ruang['id']);
-                }
-            }
-            if (isset($validatedData['terapis'])) {
-                foreach ($validatedData['terapis'] as $terapis) {
-                    $object->terapis()->attach($terapis['id']);
-                }
-            }
+            $object->ruangs()->sync($ruangIds);
+            $object->terapis()->sync($terapisIds);
         });
 
         return redirect()->route('tasks.index')->with('success', 'Task created successfully.');
@@ -264,16 +292,74 @@ class TaskController extends Controller
         ]);
 
         DB::transaction(function () use ($object, $validatedData) {
+            $ruangIds   = collect($validatedData['ruangs'] ?? [])->pluck('id')->unique()->values();
+            $terapisIds = collect($validatedData['terapis'] ?? [])->pluck('id')->unique()->values();
+
+            // Cek bentrok ruang
+            if ($ruangIds->isNotEmpty()) {
+                $taskBentrok = Task::overlapping($validatedData['start_at'], $validatedData['end_at'])
+                    ->whereHas('ruangs', fn($q) => $q->whereIn('ruangs.id', $ruangIds))
+                    ->with(['ruangs' => fn($q) => $q->whereIn('ruangs.id', $ruangIds)])
+                    ->orderBy('start_at')
+                    ->get();
+
+                if ($taskBentrok->isNotEmpty()) {
+                    $pesan = [];
+
+                    foreach ($taskBentrok as $task) {
+                        foreach ($task->ruangs as $ruang) {
+                            $pesan[] = "{$ruang->name} sibuk pada "
+                                . $this->formatRentang($task->start_at, $task->end_at);
+                        }
+                    }
+
+                    throw ValidationException::withMessages([
+                        'ruangs' => $pesan,
+                    ]);
+                }
+            }
+
+            // Cek bentrok ruang
+            if ($ruangIds->isNotEmpty()) {
+                $taskBentrok = Task::overlapping($validatedData['start_at'], $validatedData['end_at'])
+                    ->whereHas('terapis', fn($q) => $q->whereIn('terapis.id', $terapisIds))
+                    ->with(['terapis' => fn($q) => $q->whereIn('terapis.id', $terapisIds)])
+                    ->orderBy('start_at')
+                    ->get();
+
+                if ($taskBentrok->isNotEmpty()) {
+                    $pesan = [];
+
+                    foreach ($taskBentrok as $task) {
+                        foreach ($task->terapis as $terapis) {
+                            $pesan[] = "{$terapis->name} sibuk pada "
+                                . $this->formatRentang($task->start_at, $task->end_at);
+                        }
+                    }
+
+                    throw ValidationException::withMessages([
+                        'terapis' => $pesan,
+                    ]);
+                }
+            }
+
             $object->update($validatedData);
-            if (isset($validatedData['ruangs'])) {
-                $object->ruangs()->sync(array_column($validatedData['ruangs'], 'id'));
-            }
-            if (isset($validatedData['terapis'])) {
-                $object->terapis()->sync(array_column($validatedData['terapis'], 'id'));
-            }
+            $object->ruangs()->sync($ruangIds);
+            $object->terapis()->sync($terapisIds);
         });
 
         return redirect()->route('tasks.index')->with('success', 'Task updated successfully.');
+    }
+
+    private function formatRentang(Carbon $start, Carbon $end): string
+    {
+        // Kalau masih di hari yang sama: "09 Des 2026 10:00 sampai 11:30"
+        if ($start->isSameDay($end)) {
+            return $start->translatedFormat('d M Y H:i') . ' sampai ' . $end->format('H:i');
+        }
+
+        // Beda hari: tampilkan tanggal di kedua sisi
+        return $start->translatedFormat('d M Y H:i') . ' sampai ' . $end->translatedFormat('d M Y H:i');
     }
 
     public function destroy(Task $object)
