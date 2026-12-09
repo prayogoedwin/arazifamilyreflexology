@@ -60,6 +60,9 @@ class LayananController extends Controller
                 ->editColumn('created_at', function ($row) {
                     return $row->created_at ? $row->created_at->format('Y-m-d H:i:s') : '';
                 })
+                ->editColumn('harga', function ($row) {
+                    return $row->harga ? $this->formatRupiah($row->harga) : '';
+                })
                 ->rawColumns(['actions',])
                 ->make(true);
         }

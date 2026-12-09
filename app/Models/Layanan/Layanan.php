@@ -111,7 +111,7 @@ class Layanan extends Model
                     'name' => 'harga',
                     'data' => 'harga',
                     'display_value' => 'harga',
-                    'type' => 'integer',
+                    'type' => 'money',
                     'validation' => 'required|integer|min:0',
                     'label' => 'Harga',
                     'required' => true,
