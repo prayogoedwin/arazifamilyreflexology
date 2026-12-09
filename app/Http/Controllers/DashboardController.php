@@ -25,7 +25,10 @@ class DashboardController extends Controller
 
         $selectedCabangId = null;
         if (session()->has('selected_cabang_id')) {
-            $selectedCabangId = session('selected_cabang_id');
+            //kalau bisa pilih cabang, jangan ambil dari session, tunggu input dari request
+            if (!$bisaPilihCabang) {
+                $selectedCabangId = session('selected_cabang_id');
+            }
         }
         if ($bisaPilihCabang && $request->has('cabang') && $request->input('cabang') != '') {
             $selectedCabangId = $request->input('cabang');
@@ -51,7 +54,7 @@ class DashboardController extends Controller
         $countProgress = $orders->where('status', 'in_progress')->count();
         $countBooking = $orders->where('status', 'booking')->count();
 
-        // dd($selectedCabangId, $selectedDate);
+        // dd($selectedCabangId, $selectedDate, session()->all());
 
 
         return view('dashboard', compact('totalOrders', 'countComplete', 'countCancelled', 'countProgress', 'countBooking', 'selectedDate', 'cabangs', 'selectedCabangId', 'bisaPilihCabang'));

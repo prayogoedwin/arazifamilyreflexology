@@ -235,7 +235,7 @@ class TaskController extends Controller
                     ->whereHas('tasks', function ($q) use ($validatedData) {
                         $q->overlapping($validatedData['start_at'], $validatedData['end_at']);
                     })
-                    ->pluck('nama');
+                    ->pluck('name');
 
                 if ($ruangBentrok->isNotEmpty()) {
                     throw ValidationException::withMessages([
@@ -250,7 +250,7 @@ class TaskController extends Controller
                     ->whereHas('tasks', function ($q) use ($validatedData) {
                         $q->overlapping($validatedData['start_at'], $validatedData['end_at']);
                     })
-                    ->pluck('nama');
+                    ->pluck('name');
 
                 if ($terapisBentrok->isNotEmpty()) {
                     throw ValidationException::withMessages([
@@ -297,7 +297,7 @@ class TaskController extends Controller
 
             // Cek bentrok ruang
             if ($ruangIds->isNotEmpty()) {
-                $taskBentrok = Task::overlapping($validatedData['start_at'], $validatedData['end_at'])
+                $taskBentrok = Task::overlapping($validatedData['start_at'], $validatedData['end_at'], $object->id)
                     ->whereHas('ruangs', fn($q) => $q->whereIn('ruangs.id', $ruangIds))
                     ->with(['ruangs' => fn($q) => $q->whereIn('ruangs.id', $ruangIds)])
                     ->orderBy('start_at')
@@ -319,9 +319,9 @@ class TaskController extends Controller
                 }
             }
 
-            // Cek bentrok ruang
-            if ($ruangIds->isNotEmpty()) {
-                $taskBentrok = Task::overlapping($validatedData['start_at'], $validatedData['end_at'])
+            // Cek bentrok terapis
+            if ($terapisIds->isNotEmpty()) {
+                $taskBentrok = Task::overlapping($validatedData['start_at'], $validatedData['end_at'], $object->id)
                     ->whereHas('terapis', fn($q) => $q->whereIn('terapis.id', $terapisIds))
                     ->with(['terapis' => fn($q) => $q->whereIn('terapis.id', $terapisIds)])
                     ->orderBy('start_at')
