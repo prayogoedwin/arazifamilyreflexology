@@ -3,6 +3,7 @@
 namespace App\Models\Pelanggan;
 
 use App\Models\Master\KabKota;
+use App\Models\Penjualan\Penjualan;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -174,6 +175,22 @@ class Pelanggan extends Model
     public function kabKota()
     {
         return $this->belongsTo(KabKota::class, 'kab_kota_id');
+    }
+
+    public function orders()
+    {
+        return $this->hasMany(Penjualan::class, 'pelanggan_id');
+    }
+
+    public function pelangganPoin()
+    {
+        return $this->hasMany(PelangganPoin::class, 'pelanggan_id');
+    }
+
+    public function totalPoin()
+    {
+        //hitung poin: poin masuk - poin keluar (total poin pelanggan)
+        return $this->pelangganPoin()->sum('poin');
     }
 
     public function getValidationRules(): array

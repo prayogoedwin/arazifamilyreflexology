@@ -50,7 +50,10 @@ class LoginController extends Controller
         }
 
         if ($request->user()->hasRole('customer')) {
-            return redirect()->route('customers.show', $request->user());
+            $pelanggan = $request->user()->pelanggans()->first();
+            if ($pelanggan) {
+                return redirect()->route('pelanggans.show', $pelanggan);
+            }
         }
 
         if ($request->user()->hasRole('admin') || $request->user()->hasRole('kasir')) {

@@ -234,6 +234,13 @@ class Penjualan extends Model
         });
     }
 
+    public function totalPoin()
+    {
+        return $this->details->sum(function ($detail) {
+            return $detail->layanan ? $detail->layanan->poin : 0;
+        });
+    }
+
     public function totalPembayaran()
     {
         return $this->penjualanPembayarans->sum('nominal');

@@ -122,6 +122,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pelanggans/create', [PelangganController::class, 'create'])->name('pelanggans.create')->middleware('permission:create-pelanggans');
     Route::post('pelanggans', [PelangganController::class, 'store'])->name('pelanggans.store')->middleware('permission:create-pelanggans');
     Route::get('pelanggans/{object}', [PelangganController::class, 'show'])->name('pelanggans.show')->middleware('permission:show-pelanggans');
+    Route::get('pelanggans/{object}/historyTable', [PelangganController::class, 'historyTable'])->name('pelanggans.historyTable')->middleware('permission:show-pelanggans');
+    Route::get('pelanggans/{object}/createAkun', [PelangganController::class, 'createAkun'])->name('pelanggans.createAkun')->middleware('permission:create-pelanggans');
+    Route::post('pelanggans/{object}/storeAkun', [PelangganController::class, 'storeAkun'])->name('pelanggans.storeAkun')->middleware('permission:create-pelanggans');
     Route::get('pelanggans/{object}/edit', [PelangganController::class, 'edit'])->name('pelanggans.edit')->middleware('permission:edit-pelanggans');
     Route::put('pelanggans/{object}', [PelangganController::class, 'update'])->name('pelanggans.update')->middleware('permission:edit-pelanggans');
     Route::delete('pelanggans/{object}', [PelangganController::class, 'destroy'])->name('pelanggans.destroy')->middleware('permission:delete-pelanggans');
