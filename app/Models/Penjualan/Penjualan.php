@@ -234,8 +234,12 @@ class Penjualan extends Model
         });
     }
 
-    public function totalPoin()
+    public function totalPoin(): int
     {
+        //jika statusnya belum selesai, poin belum didapat
+        if ($this->status !== 'completed') {
+            return 0;
+        }
         return $this->details->sum(function ($detail) {
             return $detail->layanan ? $detail->layanan->poin : 0;
         });

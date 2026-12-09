@@ -103,10 +103,13 @@ class PelangganController extends Controller
                     return $this->formatRupiah($row->totalHarga()) ? $this->formatRupiah($row->totalHarga()) : '';
                 })
                 ->addColumn('totalPoin', function ($row) {
-                    return $row->totalPoin() ? $row->totalPoin() : '';
+                    return $row->totalPoin();
+                })
+                ->addColumn('terbayar', function ($row) {
+                    return $row->totalPembayaran();
                 })
 
-                ->rawColumns(['actions', 'layanan', 'tanggal', 'total', 'totalPoin'])
+                ->rawColumns(['actions', 'layanan', 'tanggal', 'total', 'totalPoin', 'terbayar'])
                 ->make(true);
         }
     }
