@@ -173,13 +173,13 @@ class RolePermissionSeeder extends Seeder
 
         $terapisRole->permissions()->sync(
             Permission::whereIn('name', [
-                
+                'show-terapis'
             ])->pluck('id')
         );
 
         $customerRole->permissions()->sync(
             Permission::whereIn('name', [
-                
+                'show-pelanggans'
             ])->pluck('id')
         );
 

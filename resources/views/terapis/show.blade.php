@@ -21,6 +21,14 @@
             <p class="text-gray-600 dark:text-gray-400 mt-1">{{ $title }} details</p>
         </div>
         <div class="flex gap-2">
+            @if(auth()->user()->hasPermission('create-terapis'))
+            @if(!$terapis->user_id)
+            <a href="{{ route('terapis.createAkun', ['object' => $terapis->id]) }}">
+                <x-button type="primary">{{ __('Buat Akun') }}</x-button>
+            </a>
+            @endif
+            @endif
+
             @if(auth()->user()->hasPermission('edit-' . $table))
             <a href="{{ route($table . '.edit', ['object' => $terapis->id]) }}">
                 <x-button type="primary">{{ __('Edit') }}</x-button>
@@ -83,7 +91,7 @@
 
                 <div>
                     <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-4">Foto Terapis</h3>
-                    <div class="flex justify-center md:justify-start">
+                    <div class="flex justify-center md:justify-start mb-4">
                         @if($terapis->foto_url)
                         <img src="{{ $terapis->foto_url }}" alt="Foto {{ $terapis->name }}"
                             class="w-48 h-48 object-cover rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
@@ -99,6 +107,13 @@
                         </div>
                         @endif
                     </div>
+                    <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-4">Akun Terapis</h3>
+                    @if($terapis->user)
+                    <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Email</label>
+                    <div class="text-md text-gray-900 dark:text-gray-100">{{ $terapis->user->email ?? '-' }}</div>
+                    @else
+                    <p class="text-gray-500 dark:text-gray-400">Belum ada akun</p>
+                    @endif
                 </div>
             </div>
 
@@ -581,7 +596,7 @@
                 const params = new URLSearchParams({
                     date: selectedDate
                 });
-                
+
 
                 const response = await fetch(
                     `${timelineUrl}?${params.toString()}`, {

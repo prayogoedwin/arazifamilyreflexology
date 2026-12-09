@@ -355,7 +355,7 @@
 
         // Cek dukungan browser
         if (!('usb' in navigator)) {
-            alert('Browser tidak mendukung Web usb API. Gunakan Chrome/Edge terbaru.');
+            alert('Browser tidak mendukung Web usb API. Gunakan Chrome/Edge terbaru untuk mencetak order dengan printer Thermal.');
             btnConnect.disabled = true;
         }
 

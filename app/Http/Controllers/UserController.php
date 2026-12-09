@@ -117,7 +117,7 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        $roles = Role::orderBy('name')->get();
+        $roles = Role::orderBy('name')->pluck('name', 'id');
         $user->load('roles');
 
         return view('users.edit', compact('user', 'roles'));

@@ -66,6 +66,14 @@ class PelangganController extends Controller
 
     public function show(Pelanggan $object)
     {
+        //validasi auth
+        //jika user hasrole pelanggan, pastikan pelanggan yang diakses adalah miliknya
+        if (auth()->user()->hasRole('customer')) {
+            $pelanggan = auth()->user()->pelanggans()->first();
+            if ($pelanggan && $pelanggan->id !== $object->id) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
         $structure = $object->structure();
         $data = $object;
         return view('dynamiccrud.show', array_merge($structure, ['data' => $data]));

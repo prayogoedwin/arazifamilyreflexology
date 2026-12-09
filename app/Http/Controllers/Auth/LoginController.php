@@ -42,9 +42,21 @@ class LoginController extends Controller
 
         $this->setCabangSession($request);
 
-        if ($request->user()->hasRole('admin') || $request->user()->hasRole('kasir') || $request->user()->hasRole('terapis')) {
+        if ($request->user()->hasRole('terapis')) {
+            $terapis = $request->user()->terapiss()->first();
+            if ($terapis) {
+                return redirect()->route('terapis.show', $terapis);
+            }
+        }
+
+        if ($request->user()->hasRole('customer')) {
+            return redirect()->route('customers.show', $request->user());
+        }
+
+        if ($request->user()->hasRole('admin') || $request->user()->hasRole('kasir')) {
             return redirect()->route('penjualans.index');
         }
+        
 
         return redirect()->intended(route('dashboard', absolute: false));
     }

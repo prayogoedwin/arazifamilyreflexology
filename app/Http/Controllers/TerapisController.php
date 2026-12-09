@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Ruang;
 use App\Models\Task;
 use App\Models\Terapis;
+use App\Models\Role;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\Facades\DataTables;
+use Illuminate\Support\Facades\DB;
+
 
 
 class TerapisController extends Controller
@@ -68,6 +71,18 @@ class TerapisController extends Controller
 
     public function show(Terapis $object)
     {
+        // dd($terapis, $object);
+        //validasi auth
+        //jika user hasrole terapis, pastikan terapis yang diakses adalah miliknya
+        if (auth()->user()->hasRole('terapis')) {
+            $terapis = auth()->user()->terapiss()->first();
+            
+            if ($terapis && $terapis->id !== $object->id) {
+                abort(403, 'Unauthorized action.');
+            }
+        }
+
+
         $structure = $object->structure();
         $data = $object;
 
@@ -181,6 +196,40 @@ class TerapisController extends Controller
         $object = Terapis::create($validatedData);
 
         return redirect()->route('terapis.index')->with('success', 'Terapis created successfully.');
+    }
+
+    public function createAkun(Terapis $object)
+    {
+        return view('terapis.buatakun', ['data' => $object]);
+    }
+
+    public function storeAkun(Terapis $object, Request $request)
+    {
+        $validatedData = $request->validate([
+            'email' => 'required|string|email|max:255|unique:users',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        
+        // dd($validatedData);
+
+        DB::transaction(function () use ($validatedData, $object) {
+
+            $user = \App\Models\User::create([
+                'name' => $object->name,
+                'email' => $validatedData['email'],
+                'password' => bcrypt($validatedData['password']),
+            ]);
+
+            $roleTerapis = Role::where('name', 'terapis')->first();
+
+            $user->roles()->sync([$roleTerapis->id]);
+
+            $object->user_id = $user->id;
+            $object->save();
+        });
+
+        return redirect()->route('terapis.index')->with('success', 'Terapis account created successfully.');
     }
 
     public function edit(Terapis $object)

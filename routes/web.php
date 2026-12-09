@@ -109,6 +109,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('terapis/create', [TerapisController::class, 'create'])->name('terapis.create')->middleware('permission:create-terapis');
     Route::post('terapis', [TerapisController::class, 'store'])->name('terapis.store')->middleware('permission:create-terapis');
     Route::get('terapis/{object}', [TerapisController::class, 'show'])->name('terapis.show')->middleware('permission:show-terapis');
+    Route::get('terapis/{object}/createAkun', [TerapisController::class, 'createAkun'])->name('terapis.createAkun')->middleware('permission:create-terapis');
+    Route::post('terapis/{object}/storeAkun', [TerapisController::class, 'storeAkun'])->name('terapis.storeAkun')->middleware('permission:create-terapis');
     Route::get('terapis/{object}/timeline', [TerapisController::class, 'timeline'])->name('terapis.timeline')->middleware('permission:view-terapis');
     Route::get('terapis/{object}/edit', [TerapisController::class, 'edit'])->name('terapis.edit')->middleware('permission:edit-terapis');
     Route::put('terapis/{object}', [TerapisController::class, 'update'])->name('terapis.update')->middleware('permission:edit-terapis');
