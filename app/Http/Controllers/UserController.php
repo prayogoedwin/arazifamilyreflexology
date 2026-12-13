@@ -20,6 +20,11 @@ class UserController extends Controller
     {
         if ($request->ajax()) {
             $users = User::with('roles')->select('users.*');
+
+            //pastikan user dengan role 'super-admin' di hidden
+            $users->whereDoesntHave('roles', function ($query) {
+                $query->where('name', 'super-admin');
+            });
             
             return DataTables::of($users)
                 ->addColumn('roles', function ($user) {
@@ -79,7 +84,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        $roles = Role::orderBy('name')->pluck('name', 'id');
+        $roles = Role::orderBy('name')->whereNot('name', 'super-admin')->pluck('name', 'id');
 
         return view('users.create', compact('roles'));
     }
@@ -117,7 +122,7 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        $roles = Role::orderBy('name')->pluck('name', 'id');
+        $roles = Role::orderBy('name')->whereNot('name', 'super-admin')->pluck('name', 'id');
         $user->load('roles');
         
         $currentUserRole = $user->roles->first()->id ?? null;
