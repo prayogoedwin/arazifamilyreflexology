@@ -137,6 +137,13 @@ class RolePermissionSeeder extends Seeder
                 'edit-penjualans',
                 'delete-penjualans',
 
+                //pelanggan permissions
+                'view-pelanggans',
+                'show-pelanggans',
+                'create-pelanggans',
+                'edit-pelanggans',
+                'delete-pelanggans',
+
                 //task permissions
                 'view-tasks',
                 'show-tasks',
@@ -158,6 +165,13 @@ class RolePermissionSeeder extends Seeder
                 'create-penjualans',
                 'edit-penjualans',
                 'delete-penjualans',
+
+                //pelanggan permissions
+                'view-pelanggans',
+                'show-pelanggans',
+                'create-pelanggans',
+                'edit-pelanggans',
+                'delete-pelanggans',
 
                 //task permissions
                 'view-tasks',
@@ -219,7 +233,7 @@ class RolePermissionSeeder extends Seeder
             ]
         );
         $kasirCabangA->roles()->sync([$kasirRole->id]);
-        
+
 
         $kasirCabangB = User::firstOrCreate(
             ['email' => 'kasircabangb@example.com'],
@@ -229,7 +243,7 @@ class RolePermissionSeeder extends Seeder
             ]
         );
         $kasirCabangB->roles()->sync([$kasirRole->id]);
-        
+
 
         $kasirCabangC = User::firstOrCreate(
             ['email' => 'kasircabangc@example.com'],
