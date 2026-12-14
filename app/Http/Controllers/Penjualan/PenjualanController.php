@@ -247,6 +247,14 @@ class PenjualanController extends Controller
 
         $penjualan = Penjualan::findOrFail($object);
 
+        //tidak boleh melebihi total kekurangan
+        $totalKekurangan = $penjualan->totalKekurangan();
+        if ($request->nominal > $totalKekurangan) {
+            return redirect()
+                ->back()
+                ->with('error', 'Nominal pembayaran tidak boleh melebihi kekurangan.');
+        }
+
         $penjualan->penjualanPembayarans()->create([
             'nominal' => $request->nominal,
         ]);
@@ -338,7 +346,7 @@ class PenjualanController extends Controller
             //buat task
             $task = Task::create([
                 'title' => $penjualan->no_invoice . ' #' . $penjualan->pelanggan->name,
-                'keterangan' => 'Task untuk penjualan #' . $penjualan->no_invoice,
+                'keterangan' => 'Task untuk Order #' . $penjualan->no_invoice,
                 'penjualan_id' => $penjualan->id,
                 'cabang_id' => $penjualan->cabang_id,
                 'start_at' => $penjualan->start_at,

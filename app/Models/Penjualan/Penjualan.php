@@ -265,6 +265,13 @@ class Penjualan extends Model
         }
     }
 
+    public function totalKekurangan()
+    {
+        $totalHarga = $this->totalHarga();
+        $totalPembayaran = $this->totalPembayaran();
+        return max($totalHarga - $totalPembayaran, 0);
+    }
+
     public function tasks()
     {
         return $this->hasMany(Task::class, 'penjualan_id');

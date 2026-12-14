@@ -203,7 +203,7 @@
                         </div>
                     </div>
                     <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Sisa Pembayaran</label>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Kekurangan</label>
                         <div class="text-lg font-bold {{ $sisaPembayaran > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-100' }}">
                             Rp {{ number_format(max($sisaPembayaran, 0), 0, ',', '.') }}
                         </div>
