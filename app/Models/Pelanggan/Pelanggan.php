@@ -19,6 +19,7 @@ class Pelanggan extends Model
         'name',
         'no_telp',
         'email',
+        'alamat',
         'is_member',
         'kab_kota_id',
         'created_by',
@@ -119,6 +120,19 @@ class Pelanggan extends Model
                     'inShowPage' => true,
                 ],
                 [
+                    'name' => 'alamat',
+                    'data' => 'alamat',
+                    'display_value' => 'alamat',
+                    'type' => 'textarea',
+                    'validation' => 'nullable|string|max:2000',
+                    'label' => 'Alamat',
+                    'required' => false,
+                    'inTable' => false,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+                [
                     'name' => 'is_member',
                     'data' => 'is_member',
                     'display_value' => 'is_member',
@@ -160,6 +174,7 @@ class Pelanggan extends Model
             'is_member' => $this->is_member,
             'kab_kota_id' => $this->kab_kota_id,
             'email' => $this->email,
+            'alamat' => $this->alamat,
             'no_telp' => $this->no_telp,
 
         ];

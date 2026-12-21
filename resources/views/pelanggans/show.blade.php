@@ -76,6 +76,10 @@
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Email</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $data->email ?? '-' }}</div>
                         </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Alamat</label>
+                            <div class="text-md text-gray-900 dark:text-gray-100">{!! filled($data->alamat) ? nl2br(e($data->alamat)) : '-' !!}</div>
+                        </div>
 
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Kota</label>
