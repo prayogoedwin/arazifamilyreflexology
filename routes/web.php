@@ -176,6 +176,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('penjualans/{object}/cetak', [PenjualanController::class, 'cetak'])->name('penjualans.cetak')->middleware('permission:show-penjualans');
     Route::get('penjualans/{object}/edit', [PenjualanController::class, 'edit'])->name('penjualans.edit')->middleware('permission:edit-penjualans');
     Route::post('penjualans/{object}/storePembayaran', [PenjualanController::class, 'storePembayaran'])->name('penjualans.storePembayaran')->middleware('permission:edit-penjualans');
+    Route::post('penjualans/{object}/complete', [PenjualanController::class, 'complete'])->name('penjualans.complete')->middleware('permission:edit-penjualans');
     Route::post('penjualans/{object}/diskon', [PenjualanController::class, 'storeDiskon'])->name('penjualans.storeDiskon')->middleware('permission:edit-penjualans');
 
     Route::get('diskons', [DiskonController::class, 'index'])->name('diskons.index')->middleware('permission:view-diskons');

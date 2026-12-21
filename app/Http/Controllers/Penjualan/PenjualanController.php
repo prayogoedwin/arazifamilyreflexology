@@ -297,6 +297,39 @@ class PenjualanController extends Controller
             ->with('success', 'Pembayaran berhasil ditambahkan.');
     }
 
+    public function complete(Penjualan $object): RedirectResponse
+    {
+        $object->load(['details.layanan', 'penjualanPembayarans', 'pelanggan']);
+        $showUrl = route('penjualans.show', $object).'#pembayaran';
+
+        if ($object->status === 'cancelled') {
+            return redirect()
+                ->to($showUrl)
+                ->with('error', 'Order yang dibatalkan tidak bisa di-complete.');
+        }
+
+        if ($object->status === 'completed') {
+            return redirect()
+                ->to($showUrl)
+                ->with('success', 'Order sudah complete.');
+        }
+
+        if (! $object->sudahLunas()) {
+            return redirect()
+                ->to($showUrl)
+                ->with('error', 'Order harus lunas dulu sebelum di-complete.');
+        }
+
+        DB::transaction(function () use ($object) {
+            $object->update(['status' => 'completed']);
+            $this->beriPoinSelesai($object->fresh(['details.layanan', 'pelanggan']));
+        });
+
+        return redirect()
+            ->to($showUrl)
+            ->with('success', 'Order berhasil di-complete.');
+    }
+
     public function storeDiskon(Request $request, Penjualan $object): RedirectResponse
     {
         $validated = $request->validate([
@@ -548,5 +581,37 @@ class PenjualanController extends Controller
         });
 
         return redirect()->route('penjualans.index')->with('success', 'Penjualan deleted successfully.');
+    }
+
+    private function beriPoinSelesai(Penjualan $penjualan): void
+    {
+        $pelanggan = $penjualan->pelanggan;
+        if (! $pelanggan) {
+            return;
+        }
+
+        $sudahDapat = PelangganPoin::query()
+            ->where('penjualan_id', $penjualan->id)
+            ->where('keterangan', 'Poin dari order '.$penjualan->no_invoice)
+            ->exists();
+
+        if ($sudahDapat) {
+            return;
+        }
+
+        foreach ($penjualan->details as $detail) {
+            $layanan = $detail->layanan;
+            if (! $layanan) {
+                continue;
+            }
+
+            PelangganPoin::create([
+                'pelanggan_id' => $pelanggan->id,
+                'penjualan_id' => $penjualan->id,
+                'poin' => $layanan->poin ?? 0,
+                'tanggal_dapat' => now(),
+                'keterangan' => 'Poin dari order '.$penjualan->no_invoice,
+            ]);
+        }
     }
 }

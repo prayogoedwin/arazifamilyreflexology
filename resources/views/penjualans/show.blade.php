@@ -217,6 +217,13 @@
                         <button type="button" class="text-white font-medium py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors flex items-center justify-center cursor-pointer bg-blue-600 hover:bg-blue-700 focus:ring-blue-500" onclick="openModalPembayaran()">
                             {{ __('Tambah Pembayaran') }}
                         </button>
+                        @elseif(auth()->user()->hasPermission('edit-penjualans') && ! in_array($penjualan->status, ['completed', 'cancelled'], true))
+                        <form method="POST" action="{{ route('penjualans.complete', $penjualan) }}" onsubmit="return confirm('Tandai order ini sebagai complete?')">
+                            @csrf
+                            <button type="submit" class="text-white font-medium py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 transition-colors flex items-center justify-center cursor-pointer bg-green-600 hover:bg-green-700 focus:ring-green-500">
+                                {{ __('Complete') }}
+                            </button>
+                        </form>
                         @endif
                     </div>
                 </div>
