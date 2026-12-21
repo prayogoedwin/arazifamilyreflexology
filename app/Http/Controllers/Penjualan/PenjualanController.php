@@ -7,11 +7,13 @@ use App\Models\Cabang;
 use App\Models\Layanan\Layanan;
 use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
+use App\Models\Penjualan\PenjualanPembayaran;
 use App\Models\Setting;
 use App\Models\Task;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use PhpOffice\PhpSpreadsheet\Writer\Pdf;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -151,7 +153,7 @@ class PenjualanController extends Controller
     public function show(Penjualan $object)
     {
         $structure = $object->structure();
-        $data = $object->load('pelanggan', 'layanans', 'details');
+        $data = $object->load('pelanggan', 'layanans', 'details.layanan', 'penjualanPembayarans');
         // dd($data);
 
         $printWA = $this->generateWaUrl($object);
@@ -240,6 +242,7 @@ class PenjualanController extends Controller
     {
         $request->validate([
             'nominal' => 'required|numeric|min:1',
+            'metode' => ['required', 'in:'.implode(',', array_keys(PenjualanPembayaran::METODE))],
         ]);
 
         $penjualan = Penjualan::findOrFail($object);
@@ -254,6 +257,7 @@ class PenjualanController extends Controller
 
         $penjualan->penjualanPembayarans()->create([
             'nominal' => $request->nominal,
+            'metode' => $request->metode,
         ]);
 
         return redirect()
@@ -291,6 +295,8 @@ class PenjualanController extends Controller
             ...$this->model->getValidationRules(),
 
             'details' => ['required', 'array', 'min:1'],
+            'pembayaran_pertama' => ['nullable', 'numeric', 'min:0'],
+            'metode_pembayaran' => ['nullable', Rule::requiredIf(fn () => (float) $request->pembayaran_pertama > 0), 'in:'.implode(',', array_keys(PenjualanPembayaran::METODE))],
 
         ]);
 
@@ -333,6 +339,7 @@ class PenjualanController extends Controller
             if ($request->filled('pembayaran_pertama') && $request->pembayaran_pertama > 0) {
                 $penjualan->penjualanPembayarans()->create([
                     'nominal' => $request->pembayaran_pertama,
+                    'metode' => $request->metode_pembayaran,
                 ]);
             }
 

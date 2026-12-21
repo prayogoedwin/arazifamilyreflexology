@@ -426,6 +426,12 @@
                         
                         :value="old('pembayaran_pertama')" :required="false" />
 
+                    <div class="mt-3">
+                        <x-forms.select :label="'Metode Pembayaran'" :name="'metode_pembayaran'"
+                            :options="['' => 'Pilih metode'] + \App\Models\Penjualan\PenjualanPembayaran::METODE"
+                            :currentvalue="old('metode_pembayaran')" />
+                    </div>
+
                     <p class="text-sm text-gray-500">Bisa Langsung Lunas atau DP dulu</p>
                     
                 </div>

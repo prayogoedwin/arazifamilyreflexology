@@ -32,85 +32,89 @@ class RolePermissionSeeder extends Seeder
             'download-permissions',
             'delete-permissions',
 
-            //cabang permissions
+            // cabang permissions
             'view-cabangs',
             'show-cabangs',
             'create-cabangs',
             'edit-cabangs',
             'delete-cabangs',
 
-            //ruang permissions
+            // ruang permissions
             'view-ruangs',
             'show-ruangs',
             'create-ruangs',
             'edit-ruangs',
             'delete-ruangs',
 
-            //terapis permissions
+            // terapis permissions
             'view-terapis',
             'show-terapis',
             'create-terapis',
             'edit-terapis',
             'delete-terapis',
 
-            //pelanggan permissions
+            // pelanggan permissions
             'view-pelanggans',
             'show-pelanggans',
             'create-pelanggans',
             'edit-pelanggans',
             'delete-pelanggans',
 
-            //pelanggan poin permissions
+            // pelanggan poin permissions
             'view-pelanggan-poins',
             'show-pelanggan-poins',
             'create-pelanggan-poins',
             'edit-pelanggan-poins',
             'delete-pelanggan-poins',
 
-            //layanan kategori permissions
+            // layanan kategori permissions
             'view-layanan-kategoris',
             'show-layanan-kategoris',
             'create-layanan-kategoris',
             'edit-layanan-kategoris',
             'delete-layanan-kategoris',
 
-            //layanan permissions
+            // layanan permissions
             'view-layanans',
             'show-layanans',
             'create-layanans',
             'edit-layanans',
             'delete-layanans',
 
-            //penjualan permissions
+            // penjualan permissions
             'view-penjualans',
             'show-penjualans',
             'create-penjualans',
             'edit-penjualans',
             'delete-penjualans',
 
-            //settings permissions
+            // settings permissions
             'view-settings',
             'show-settings',
             'create-settings',
             'edit-settings',
             'delete-settings',
 
-            //maintenance permissions
+            // maintenance permissions
             'view-maintenances',
             'show-maintenances',
             'create-maintenances',
             'edit-maintenances',
             'delete-maintenances',
 
-            //task permissions
+            // task permissions
             'view-tasks',
             'show-tasks',
             'create-tasks',
             'edit-tasks',
             'delete-tasks',
 
-            //dashboard permissions
+            // dashboard permissions
             'view-dashboard',
+
+            // tutup kasir permissions
+            'view-tutup-kasir',
+            'edit-tutup-kasir',
         ];
 
         foreach ($permissions as $permissionName) {
@@ -127,73 +131,81 @@ class RolePermissionSeeder extends Seeder
         $superAdminRole->permissions()->sync(Permission::all());
         $ownerRole->permissions()->sync(Permission::all());
 
-        //orders only
+        // orders only
         $adminRole->permissions()->sync(
             Permission::whereIn('name', [
-                //penjualan permissions
+                // penjualan permissions
                 'view-penjualans',
                 'show-penjualans',
                 'create-penjualans',
                 'edit-penjualans',
                 'delete-penjualans',
 
-                //pelanggan permissions
+                // pelanggan permissions
                 'view-pelanggans',
                 'show-pelanggans',
                 'create-pelanggans',
                 'edit-pelanggans',
                 'delete-pelanggans',
 
-                //task permissions
+                // task permissions
                 'view-tasks',
                 'show-tasks',
                 'create-tasks',
                 'edit-tasks',
                 'delete-tasks',
 
-                //dashboard permissions
+                // dashboard permissions
                 'view-dashboard',
+
+                // tutup kasir permissions
+                'view-tutup-kasir',
+                'edit-tutup-kasir',
 
             ])->pluck('id')
         );
 
         $kasirRole->permissions()->sync(
             Permission::whereIn('name', [
-                //penjualan permissions
+                // penjualan permissions
                 'view-penjualans',
                 'show-penjualans',
                 'create-penjualans',
                 'edit-penjualans',
                 'delete-penjualans',
 
-                //pelanggan permissions
+                // pelanggan permissions
                 'view-pelanggans',
                 'show-pelanggans',
                 'create-pelanggans',
                 'edit-pelanggans',
                 'delete-pelanggans',
 
-                //task permissions
+                // task permissions
                 'view-tasks',
                 'show-tasks',
                 'create-tasks',
                 'edit-tasks',
                 'delete-tasks',
 
-                //dashboard permissions
+                // dashboard permissions
                 'view-dashboard',
+
+                // tutup kasir permissions
+                'view-tutup-kasir',
+                'edit-tutup-kasir',
             ])->pluck('id')
         );
 
         $terapisRole->permissions()->sync(
             Permission::whereIn('name', [
-                'show-terapis'
+                'show-terapis',
             ])->pluck('id')
         );
 
         $customerRole->permissions()->sync(
             Permission::whereIn('name', [
-                'show-pelanggans'
+                'show-pelanggans',
             ])->pluck('id')
         );
 
@@ -234,7 +246,6 @@ class RolePermissionSeeder extends Seeder
         );
         $kasirCabangA->roles()->sync([$kasirRole->id]);
 
-
         $kasirCabangB = User::firstOrCreate(
             ['email' => 'kasircabangb@example.com'],
             [
@@ -243,7 +254,6 @@ class RolePermissionSeeder extends Seeder
             ]
         );
         $kasirCabangB->roles()->sync([$kasirRole->id]);
-
 
         $kasirCabangC = User::firstOrCreate(
             ['email' => 'kasircabangc@example.com'],

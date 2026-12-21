@@ -6,7 +6,7 @@ return [
         'icon' => 'fas-house',
         'route' => 'dashboard',
         'active' => 'dashboard*',
-        'permission' => ['view-dashboard'], 
+        'permission' => ['view-dashboard'],
     ],
     [
         'title' => 'User Management',
@@ -78,7 +78,7 @@ return [
                 'active' => 'pelanggan-poins*',
                 'permission' => 'view-pelanggan-poins',
             ],
-        ]
+        ],
     ],
 
     [
@@ -101,7 +101,7 @@ return [
                 'active' => 'layanan-kategoris*',
                 'permission' => 'view-layanan-kategoris',
             ],
-        ]
+        ],
     ],
     [
         'title' => 'Order',
@@ -111,12 +111,19 @@ return [
         'route' => 'penjualans.index',
     ],
     [
+        'title' => 'Tutup Kasir',
+        'icon' => 'fas-cash-register',
+        'route' => 'tutup-kasir.index',
+        'active' => 'tutup-kasir*',
+        'permission' => 'view-tutup-kasir',
+    ],
+    [
         'title' => 'Task Management',
         'icon' => 'fas-tasks',
         'route' => 'tasks.index',
         'active' => 'tasks*',
         'permission' => 'view-tasks',
-        
+
     ],
     [
         'title' => 'Settings',
@@ -131,6 +138,6 @@ return [
         'route' => 'maintenances.index',
         'active' => 'maintenances*',
         'permission' => 'view-maintenances',
-    ]
-    
+    ],
+
 ];

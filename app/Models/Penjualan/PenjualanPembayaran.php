@@ -2,21 +2,34 @@
 
 namespace App\Models\Penjualan;
 
-use App\Models\Layanan\Layanan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PenjualanPembayaran extends Model
 {
     use SoftDeletes;
+
+    public const METODE = [
+        'cash' => 'Cash',
+        'transfer' => 'Transfer',
+        'qris' => 'QRIS',
+        'debit' => 'Debit',
+    ];
+
     protected $table = 'penjualan_pembayarans';
+
+    protected $attributes = [
+        'metode' => 'cash',
+    ];
+
     protected $fillable = [
         'penjualan_id',
         'nominal',
-        
+        'metode',
+
         'created_by',
         'updated_by',
-        'deleted_by'
+        'deleted_by',
     ];
 
     protected $casts = [
@@ -36,14 +49,11 @@ class PenjualanPembayaran extends Model
             }
         });
 
-
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
             }
         });
-        
-
 
         static::deleting(function ($model) {
             if (auth()->check()) {
@@ -70,7 +80,7 @@ class PenjualanPembayaran extends Model
                     'type' => 'custom_penjualan',
                     'validation' => 'required|exists:penjualans,id',
                     'label' => 'Penjualan',
-                    'options' => \App\Models\Penjualan\Penjualan::all()->pluck('tanggal', 'id')->toArray(),
+                    'options' => Penjualan::all()->pluck('tanggal', 'id')->toArray(),
                     'required' => true,
                     'inTable' => true,
                     'inCreateForm' => true,
@@ -90,23 +100,21 @@ class PenjualanPembayaran extends Model
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
-                
-                
-                
-                
-            ]
+
+            ],
         ];
     }
 
-    //untuk keluaran api
+    // untuk keluaran api
     public function transformed()
     {
-        
+
         return [
             'id' => $this->id,
             'penjualan_id' => $this->penjualan_id,
             'nominal' => $this->nominal,
-            
+            'metode' => $this->metode,
+
         ];
     }
 
@@ -115,8 +123,6 @@ class PenjualanPembayaran extends Model
         return $this->belongsTo(Penjualan::class, 'penjualan_id');
     }
 
-    
-
     public function getValidationRules(): array
     {
         $structure = $this->structure();
@@ -124,7 +130,7 @@ class PenjualanPembayaran extends Model
         $rules = [];
 
         foreach ($structure['columns'] as $column) {
-            if (!empty($column['validation'])) {
+            if (! empty($column['validation'])) {
                 $rules[$column['name']] = $column['validation'];
             }
         }

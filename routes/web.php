@@ -16,6 +16,7 @@ use App\Http\Controllers\SettingController;
 use App\Http\Controllers\Settings;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TerapisController;
+use App\Http\Controllers\TutupKasirController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,6 +34,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('dashboard/ruang-table', [DashboardController::class, 'ruangTable'])->name('dashboard.ruang-table')->middleware('permission:view-dashboard');
     Route::get('dashboard/terapis-table', [DashboardController::class, 'terapisTable'])->name('dashboard.terapis-table')->middleware('permission:view-dashboard');
+
+    Route::get('tutup-kasir', [TutupKasirController::class, 'index'])->name('tutup-kasir.index')->middleware('permission:view-tutup-kasir');
+    Route::post('tutup-kasir/modal', [TutupKasirController::class, 'simpanModal'])->name('tutup-kasir.modal')->middleware('permission:edit-tutup-kasir');
+    Route::get('tutup-kasir/cetak', [TutupKasirController::class, 'cetak'])->name('tutup-kasir.cetak')->middleware('permission:view-tutup-kasir');
 
     // maintenance routes
     Route::get('maintenances', [MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');

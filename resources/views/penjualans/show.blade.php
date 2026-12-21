@@ -44,6 +44,15 @@
     </div>
 
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        @if ($errors->any())
+        <div class="bg-red-50 dark:bg-red-900 text-red-700 dark:text-red-300 p-4">
+            <ul class="list-disc pl-5 space-y-1">
+                @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
         <div class="p-6">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 border-b border-gray-100 dark:border-gray-700 pb-6">
                 <div>
@@ -216,6 +225,7 @@
                             <tr>
                                 <th class="px-4 py-3">No</th>
                                 <th class="px-4 py-3">Tanggal Pembayaran</th>
+                                <th class="px-4 py-3">Metode</th>
                                 <th class="px-4 py-3 text-center">Jumlah</th>
                             </tr>
                         </thead>
@@ -227,6 +237,9 @@
                                 </td>
                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
                                     {{ $pembayaran->created_at->format('d F Y H:i') }}
+                                </td>
+                                <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
+                                    {{ \App\Models\Penjualan\PenjualanPembayaran::METODE[$pembayaran->metode] ?? 'Cash' }}
                                 </td>
 
                                 <td class="px-4 py-3 text-center font-semibold text-gray-900 dark:text-white">
@@ -243,7 +256,7 @@
                         </tbody>
                         <tfoot class="bg-gray-50 dark:bg-gray-700">
                             <tr class="font-semibold text-gray-900 dark:text-white">
-                                <td class="px-4 py-3 text-right" colspan="2">Total Dibayar:</td>
+                                <td class="px-4 py-3 text-right" colspan="3">Total Dibayar:</td>
                                 <td class="px-4 py-3 text-center font-bold">
                                     Rp {{ number_format($totalPembayaran, 0, ',', '.') }}
                                 </td>
@@ -280,12 +293,18 @@
                 @csrf
 
                 <div class="space-y-4">
+                    <p class="text-sm text-gray-600 dark:text-gray-300">
+                        Status pembayaran: <span class="font-semibold">{{ $penjualan->statusPembayaran() }}</span>
+                    </p>
                     <div>
                         <x-forms.input :label="'Nominal Pembayaran'" :name="'nominal'" type="number"
                             :value="old('nominal')" :required="false" />
                     </div>
-
-
+                    <div>
+                        <x-forms.select :label="'Metode Pembayaran'" :name="'metode'"
+                            :options="['' => 'Pilih metode'] + \App\Models\Penjualan\PenjualanPembayaran::METODE"
+                            :currentvalue="old('metode')" />
+                    </div>
                 </div>
 
                 <div class="mt-6 flex justify-end gap-3">
@@ -302,13 +321,16 @@
 
     <script>
         function openModalPembayaran() {
-            console.log('Opening modal');
             document.getElementById('modalPembayaran').style.display = 'flex';
         }
 
         function closeModalPembayaran() {
             document.getElementById('modalPembayaran').style.display = 'none';
         }
+
+        @if ($errors->has('nominal') || $errors->has('metode') || old('nominal') || old('metode'))
+        openModalPembayaran();
+        @endif
     </script>
 
 
