@@ -158,10 +158,10 @@
                 <!-- //custom field untuk pelanggan
                 //mendapatkan kabkota id, dengan cara memilih dulu provinsi lalu kabkota akan terfilter sesuai provinsi yang dipilih -->
                 <div class="mb-4">
-                    <x-forms.select :label="'Provinsi'" :name="'provinsi_id'" :options="App\Models\Master\Provinsi::pluck('name', 'id')->toArray()" :required="true" :currentvalue="$data->kabKota->provinsi_id" />
+                    <x-forms.select :label="'Provinsi'" :name="'provinsi_id'" :options="['' => 'Pilih provinsi'] + App\Models\Master\Provinsi::pluck('name', 'id')->toArray()" :required="false" :currentvalue="$data->kabKota?->provinsi_id" />
                 </div>
                 <div class="mb-4">
-                    <x-forms.select :label="'Kabupaten/Kota'" :name="'kab_kota_id'" :options="[]" :required="true" :currentvalue="$data->kab_kota_id" />
+                    <x-forms.select :label="'Kabupaten/Kota'" :name="'kab_kota_id'" :options="['' => 'Pilih kabupaten/kota']" :required="false" :currentvalue="$data->kab_kota_id" />
                 </div>
 
 
@@ -183,38 +183,40 @@
 
 
 
-            // set initial kabkota options based on selected provinsi
-            const initialProvinsiId = provinsiSelect.value;
-            if (initialProvinsiId) {
-                fetch(`/api/kabkota?provinsi_id=${initialProvinsiId}`)
+            const resetKabkota = () => {
+                kabkotaSelect.innerHTML = '';
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = 'Pilih kabupaten/kota';
+                kabkotaSelect.appendChild(placeholder);
+            };
+
+            const loadKabkota = (provinsiId, selectedId = '') => {
+                resetKabkota();
+
+                if (!provinsiId) {
+                    return;
+                }
+
+                fetch(`/api/kabkota?provinsi_id=${provinsiId}`)
                     .then(response => response.json())
                     .then(data => {
-                        kabkotaSelect.innerHTML = '';
                         data.forEach(kabkota => {
                             const option = document.createElement('option');
                             option.value = kabkota.id;
                             option.textContent = kabkota.name;
-                            if (option.value == "{{ $data->kab_kota_id }}") {
+                            if (String(option.value) === String(selectedId)) {
                                 option.selected = true;
                             }
                             kabkotaSelect.appendChild(option);
                         });
                     });
-            }
+            };
+
+            loadKabkota(provinsiSelect.value, @json($data->kab_kota_id));
 
             provinsiSelect.addEventListener('change', function () {
-                const provinsiId = this.value;
-                fetch(`/api/kabkota?provinsi_id=${provinsiId}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        kabkotaSelect.innerHTML = '';
-                        data.forEach(kabkota => {
-                            const option = document.createElement('option');
-                            option.value = kabkota.id;
-                            option.textContent = kabkota.name;
-                            kabkotaSelect.appendChild(option);
-                        });
-                    });
+                loadKabkota(this.value);
             });
         });
     </script>

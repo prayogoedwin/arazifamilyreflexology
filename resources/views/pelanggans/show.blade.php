@@ -79,7 +79,7 @@
 
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Kota</label>
-                            <div class="text-md text-gray-900 dark:text-gray-100">{{ $data->kabKota->name ?? '-' }}</div>
+                            <div class="text-md text-gray-900 dark:text-gray-100">{{ $data->kabKota?->name ?? '-' }}</div>
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Member</label>

@@ -158,10 +158,10 @@
                 <!-- //custom field untuk pelanggan
                 //mendapatkan kabkota id, dengan cara memilih dulu provinsi lalu kabkota akan terfilter sesuai provinsi yang dipilih -->
                 <div class="mb-4">
-                    <x-forms.select :label="'Provinsi'" :name="'provinsi_id'" :options="App\Models\Master\Provinsi::pluck('name', 'id')->toArray()" :required="true" />
+                    <x-forms.select :label="'Provinsi'" :name="'provinsi_id'" :options="['' => 'Pilih provinsi'] + App\Models\Master\Provinsi::pluck('name', 'id')->toArray()" :required="false" />
                 </div>
                 <div class="mb-4">
-                    <x-forms.select :label="'Kabupaten/Kota'" :name="'kab_kota_id'" :options="[]" :required="true" />
+                    <x-forms.select :label="'Kabupaten/Kota'" :name="'kab_kota_id'" :options="['' => 'Pilih kabupaten/kota']" :required="false" />
                 </div>
 
                 <div class="flex gap-3 mt-6">
@@ -180,12 +180,27 @@
             const provinsiSelect = document.querySelector('select[name="provinsi_id"]');
             const kabkotaSelect = document.querySelector('select[name="kab_kota_id"]');
 
+            const resetKabkota = () => {
+                kabkotaSelect.innerHTML = '';
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = 'Pilih kabupaten/kota';
+                kabkotaSelect.appendChild(placeholder);
+            };
+
+            resetKabkota();
+
             provinsiSelect.addEventListener('change', function () {
                 const provinsiId = this.value;
+                resetKabkota();
+
+                if (!provinsiId) {
+                    return;
+                }
+
                 fetch(`/api/kabkota?provinsi_id=${provinsiId}`)
                     .then(response => response.json())
                     .then(data => {
-                        kabkotaSelect.innerHTML = '';
                         data.forEach(kabkota => {
                             const option = document.createElement('option');
                             option.value = kabkota.id;
