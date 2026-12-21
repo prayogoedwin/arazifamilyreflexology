@@ -161,6 +161,7 @@ class PenjualanController extends Controller
         // dd($data);
 
         $printWA = $this->generateWaUrl($object);
+        $poinTerkumpul = $object->pelanggan ? (int) $object->pelanggan->totalPoin() : null;
         $diskons = Diskon::query()->aktif()->orderBy('name')->get();
 
         if ($object->diskon_id && ! $diskons->contains('id', $object->diskon_id)) {
@@ -175,12 +176,16 @@ class PenjualanController extends Controller
             'penjualan' => $object,
             'printWA' => $printWA,
             'diskons' => $diskons,
+            'poinTerkumpul' => $poinTerkumpul,
         ]));
     }
 
     public function printOrder(Penjualan $object)
     {
         $data = $object->load('pelanggan', 'layanans', 'details', 'cabang');
+        if ($data->pelanggan) {
+            $data->pelanggan->setAttribute('total_poin', (int) $data->pelanggan->totalPoin());
+        }
         $setting = Setting::allAsObject();
 
         return response()->json(['data' => $data, 'setting' => $setting]);
@@ -204,6 +209,7 @@ class PenjualanController extends Controller
         $pesan .= "No Invoice: {$penjualan->no_invoice}\n";
         if ($penjualan->pelanggan) {
             $pesan .= "Customer: {$penjualan->pelanggan->name}\n";
+            $pesan .= 'Poin terkumpul: '.(int) $penjualan->pelanggan->totalPoin()."\n";
         }
         $pesan .= "Tanggal: {$penjualan->created_at->format('d/m/Y')}\n";
         // $pesan .= "Status: {$penjualan->status}\n";

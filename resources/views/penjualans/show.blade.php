@@ -71,6 +71,12 @@
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">No. HP</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $penjualan->pelanggan ? $penjualan->pelanggan->no_telp : '-' }}</div>
                         </div>
+                        @if($penjualan->pelanggan)
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Poin Terkumpul</label>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $poinTerkumpul }}</div>
+                        </div>
+                        @endif
 
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tanggal Order</label>
@@ -566,6 +572,7 @@
             push(t(lineLR('Pelanggan', pelanggan.name || '-', W)));
             if (pelanggan.no_telp) push(t(lineLR('Telp', pelanggan.no_telp, W)));
             if (pelanggan.is_member) push(t(lineLR('Member', 'Ya', W)));
+            if (pelanggan.name) push(t(lineLR('Poin terkumpul', String(pelanggan.total_poin ?? 0), W)));
             push(t(divider('-', W)));
 
             // ----- Items -----
