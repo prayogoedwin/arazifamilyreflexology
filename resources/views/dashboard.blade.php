@@ -36,7 +36,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl mb-4">
                     <!-- Type Select Group -->
                     <div class="flex-1">
-                        <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        <label for="cabang" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                             Cabang
                         </label>
                         <div class="relative">
@@ -44,7 +44,7 @@
                                 <option value="">Semua Cabang</option>
 
                                 @foreach($cabangs as $cabang)
-                                <option value="{{ $cabang->id }}" {{ request('cabang') == $cabang->id ? 'selected' : '' }}>
+                                <option value="{{ $cabang->id }}" {{ (string) $selectedCabangId === (string) $cabang->id ? 'selected' : '' }}>
                                     {{ $cabang->name }}
                                 </option>
                                 @endforeach
@@ -52,6 +52,10 @@
                         </div>
                     </div>
                 </div>
+                @elseif($selectedCabangNama)
+                <p class="mb-4 text-sm text-gray-600 dark:text-gray-300">
+                    Cabang: <span class="font-semibold text-gray-800 dark:text-gray-100">{{ $selectedCabangNama }}</span>
+                </p>
                 @endif
 
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl">
@@ -716,6 +720,7 @@
                     url: "{{ route('dashboard.ruang-table', ) }}",
                     data: function(d) {
                         d.cabangId = "{{$selectedCabangId ?? ''}}"
+                        d.tanggal = "{{ $selectedDate }}"
                     }
                 },
                 columns: columnRuangs,
@@ -768,6 +773,7 @@
                     url: "{{ route('dashboard.terapis-table', ) }}",
                     data: function(d) {
                         d.cabangId = "{{$selectedCabangId ?? ''}}"
+                        d.tanggal = "{{ $selectedDate }}"
                     }
                 },
                 columns: columnTerapis,

@@ -9,23 +9,20 @@ use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
 use App\Models\Setting;
 use App\Models\Task;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Carbon\Carbon;
 use PhpOffice\PhpSpreadsheet\Writer\Pdf;
 use Yajra\DataTables\Facades\DataTables;
-
 
 class PenjualanController extends Controller
 {
     protected Penjualan $model;
 
-
     public function __construct()
     {
-        $this->model = new Penjualan();
+        $this->model = new Penjualan;
     }
-
 
     public function index(Request $request)
     {
@@ -33,17 +30,18 @@ class PenjualanController extends Controller
         // Cek session
         if (session()->has('selected_cabang_id')) {
 
-            //validasi session caban
+            // validasi session caban
             // $user = auth()->user();
             // if ($user->hasRole('kasir') && ! $user->cabangs()->where('id', session('selected_cabang_id'))->exists()) {
             //     return redirect()->route('penjualans.pilihCabang')->with('error', 'Anda tidak memiliki akses ke cabang ini.');
             // }
 
-            //hanya owner, admin dan super-admin yang bisa exit cabang
+            // hanya owner, admin dan super-admin yang bisa exit cabang
             $user = auth()->user();
             $canExitCabang = $user->hasRoles(['owner', 'admin', 'super-admin']);
 
-            $structure = (new Penjualan())->structure();
+            $structure = (new Penjualan)->structure();
+
             return view('penjualans.index', $structure, ['canExitCabang' => $canExitCabang]);
         }
 
@@ -53,6 +51,7 @@ class PenjualanController extends Controller
     public function pilihCabang()
     {
         $cabangs = Cabang::all();
+
         return view('penjualans.pilihcabang', compact('cabangs'));
     }
 
@@ -61,7 +60,7 @@ class PenjualanController extends Controller
     {
         $request->validate([
             'cabang_id' => 'required|exists:cabangs,id',
-            'kode_cabang' => 'nullable|string'
+            'kode_cabang' => 'nullable|string',
         ]);
 
         $cabang = Cabang::find($request->cabang_id);
@@ -73,21 +72,18 @@ class PenjualanController extends Controller
         session([
             'selected_cabang_id' => $cabang->id,
             'selected_cabang_nama' => $cabang->name,
-            'selected_cabang_data' => $cabang
+            'selected_cabang_data' => $cabang,
         ]);
 
-
-
-        return to_route('penjualans.index')->with('status', 'Berhasil memilih cabang: ' . $cabang->name);
+        return to_route('penjualans.index')->with('status', 'Berhasil memilih cabang: '.$cabang->name);
     }
 
     public function exitCabang()
     {
         session()->forget(['selected_cabang_id', 'selected_cabang_nama', 'selected_cabang_data']);
+
         return to_route('penjualans.pilihCabang')->with('status', 'Berhasil keluar dari cabang.');
     }
-
-
 
     public function indexTable(Request $request)
     {
@@ -97,10 +93,10 @@ class PenjualanController extends Controller
 
             $penjualans = Penjualan::query()->with('pelanggan')->where('cabang_id', $selectedCabangId);
 
-            //apply filters based on request parameters
+            // apply filters based on request parameters
             if ($request->filled(['startdate', 'enddate'])) {
                 $start = Carbon::parse($request->startdate)->toDateString();
-                $end   = Carbon::parse($request->enddate)->toDateString();
+                $end = Carbon::parse($request->enddate)->toDateString();
 
                 $penjualans->whereBetween('created_at', [$start, $end]);
             }
@@ -124,20 +120,20 @@ class PenjualanController extends Controller
                     $actions = '';
 
                     if (auth()->user()->hasPermission('show-penjualans')) {
-                        $actions .= '<a href="' . route('penjualans.show', $penjualan) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
+                        $actions .= '<a href="'.route('penjualans.show', $penjualan).'" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
                     }
 
                     if (auth()->user()->hasPermission('edit-penjualans')) {
                         // penjualan yang sudah completed, tidak bisa di edit
                         if ($penjualan->status !== 'completed') {
-                            $actions .= '<a href="' . route('penjualans.edit', $penjualan) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                            $actions .= '<a href="'.route('penjualans.edit', $penjualan).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                         }
-                        
+
                     }
 
                     if (auth()->user()->hasPermission('delete-penjualans')) {
-                        $actions .= '<form action="' . route('penjualans.destroy', $penjualan) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
-                            ' . csrf_field() . method_field('DELETE') . '
+                        $actions .= '<form action="'.route('penjualans.destroy', $penjualan).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
+                            '.csrf_field().method_field('DELETE').'
                             <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
                         </form>';
                     }
@@ -147,7 +143,7 @@ class PenjualanController extends Controller
                 ->editColumn('created_at', function ($penjualan) {
                     return $penjualan->created_at ? $penjualan->created_at->format('Y-m-d H:i:s') : '';
                 })
-                ->rawColumns(['actions',])
+                ->rawColumns(['actions'])
                 ->make(true);
         }
     }
@@ -167,6 +163,7 @@ class PenjualanController extends Controller
     {
         $data = $object->load('pelanggan', 'layanans', 'details', 'cabang');
         $setting = Setting::allAsObject();
+
         return response()->json(['data' => $data, 'setting' => $setting]);
     }
 
@@ -178,9 +175,9 @@ class PenjualanController extends Controller
         $noTelp = preg_replace('/[^0-9]/', '', $noTelp);
 
         if (str_starts_with($noTelp, '0')) {
-            $noTelp = '62' . substr($noTelp, 1);
+            $noTelp = '62'.substr($noTelp, 1);
         } elseif (str_starts_with($noTelp, '8')) {
-            $noTelp = '62' . $noTelp;
+            $noTelp = '62'.$noTelp;
         }
 
         $pesan = "INVOICE ORDER\n";
@@ -205,16 +202,16 @@ class PenjualanController extends Controller
 
         foreach ($penjualan->layanans as $detail) {
             $pesan .= "\n";
-            $pesan .= ($detail->layananKategori?->name ?? '-') . "\n";
-            $pesan .= $detail->name . "\n";
-            $pesan .= "Rp " . number_format($detail->harga, 0, ',', '.') . "\n";
+            $pesan .= ($detail->layananKategori?->name ?? '-')."\n";
+            $pesan .= $detail->name."\n";
+            $pesan .= 'Rp '.number_format($detail->harga, 0, ',', '.')."\n";
         }
 
         $pesan .= "\n====================\n";
-        $pesan .= "Total: Rp " . number_format($penjualan->totalHarga(), 0, ',', '.') . "\n";
+        $pesan .= 'Total: Rp '.number_format($penjualan->totalHarga(), 0, ',', '.')."\n";
 
         if ($penjualan->dp_amount) {
-            $pesan .= "DP: Rp " . number_format($penjualan->dp_amount, 0, ',', '.') . "\n";
+            $pesan .= 'DP: Rp '.number_format($penjualan->dp_amount, 0, ',', '.')."\n";
         }
 
         if ($penjualan->keterangan) {
@@ -223,7 +220,7 @@ class PenjualanController extends Controller
 
         $pesan .= "\nTerima kasih telah melakukan pemesanan.";
 
-        $waUrl = "https://wa.me/{$noTelp}?text=" . urlencode($pesan);
+        $waUrl = "https://wa.me/{$noTelp}?text=".urlencode($pesan);
 
         return $waUrl;
     }
@@ -236,7 +233,7 @@ class PenjualanController extends Controller
             ->setPaper('a4', 'portrait');
 
         // Stream untuk melihat di browser, atau download() untuk langsung unduh
-        return $pdf->download('Nota-' . $penjualan->no_invoice . '.pdf');
+        return $pdf->download('Nota-'.$penjualan->no_invoice.'.pdf');
     }
 
     public function storePembayaran(Request $request, $object)
@@ -247,7 +244,7 @@ class PenjualanController extends Controller
 
         $penjualan = Penjualan::findOrFail($object);
 
-        //tidak boleh melebihi total kekurangan
+        // tidak boleh melebihi total kekurangan
         $totalKekurangan = $penjualan->totalKekurangan();
         if ($request->nominal > $totalKekurangan) {
             return redirect()
@@ -266,11 +263,11 @@ class PenjualanController extends Controller
 
     public function create()
     {
-        $structure = (new Penjualan())->structure();
+        $structure = (new Penjualan)->structure();
         $layanans = Layanan::query()->with('layananKategori')->get();
         $layanan_options = [];
         foreach ($layanans as $layanan) {
-            $layanan_options[$layanan->id] = $layanan->layananKategori->name . ' ' . $layanan->name;
+            $layanan_options[$layanan->id] = $layanan->layananKategori->name.' '.$layanan->name;
         }
         $layanan_data = [];
 
@@ -281,7 +278,6 @@ class PenjualanController extends Controller
                 'harga' => $layanan->harga,
             ];
         }
-
 
         return view('penjualans.create', array_merge($structure, ['layanan_options' => $layanan_options, 'layanan_data' => $layanan_data]));
     }
@@ -300,7 +296,6 @@ class PenjualanController extends Controller
 
         // dd($validatedData);
 
-
         $task = DB::transaction(function () use ($validatedData, $request) {
 
             // Simpan data pembelian
@@ -313,10 +308,10 @@ class PenjualanController extends Controller
                 $validatedData['details']
             );
 
-            //jika status sudah completed
+            // jika status sudah completed
             if ($penjualan->status === 'completed') {
 
-                //pelanggan mendapatkan poin dari layanan yang dibeli
+                // pelanggan mendapatkan poin dari layanan yang dibeli
                 for ($i = 0; $i < count($validatedData['details']); $i++) {
                     $detail = $validatedData['details'][$i];
                     $layanan = Layanan::find($detail['layanan_id']);
@@ -334,19 +329,17 @@ class PenjualanController extends Controller
                 }
             }
 
-
-            //pembayaran pertama bisa langsung lunas atau sebagian dulu
+            // pembayaran pertama bisa langsung lunas atau sebagian dulu
             if ($request->filled('pembayaran_pertama') && $request->pembayaran_pertama > 0) {
                 $penjualan->penjualanPembayarans()->create([
                     'nominal' => $request->pembayaran_pertama,
                 ]);
             }
 
-
-            //buat task
+            // buat task
             $task = Task::create([
-                'title' => $penjualan->no_invoice . ' #' . $penjualan->pelanggan->name,
-                'keterangan' => 'Task untuk Order #' . $penjualan->no_invoice,
+                'title' => $penjualan->no_invoice.' #'.$penjualan->pelanggan->name,
+                'keterangan' => 'Task untuk Order #'.$penjualan->no_invoice,
                 'penjualan_id' => $penjualan->id,
                 'cabang_id' => $penjualan->cabang_id,
                 'start_at' => $penjualan->start_at,
@@ -361,11 +354,11 @@ class PenjualanController extends Controller
 
     public function edit(Penjualan $object)
     {
-        $structure = (new Penjualan())->structure();
+        $structure = (new Penjualan)->structure();
         $layanans = Layanan::query()->with('layananKategori')->get();
         $layanan_options = [];
         foreach ($layanans as $layanan) {
-            $layanan_options[$layanan->id] = $layanan->layananKategori->name . ' ' . $layanan->name;
+            $layanan_options[$layanan->id] = $layanan->layananKategori->name.' '.$layanan->name;
         }
         $layanan_data = [];
 
@@ -376,7 +369,6 @@ class PenjualanController extends Controller
                 'harga' => $layanan->harga,
             ];
         }
-
 
         return view('penjualans.edit', array_merge($structure, ['layanan_options' => $layanan_options, 'layanan_data' => $layanan_data, 'data' => $object]));
     }
@@ -392,10 +384,7 @@ class PenjualanController extends Controller
 
         ]);
 
-
         DB::transaction(function () use ($validatedData, $object) {
-
-
 
             // Simpan data pembelian
             $object->update(
@@ -403,7 +392,7 @@ class PenjualanController extends Controller
             );
             $object = $object->fresh();
 
-            //hapus detail pembelian lama jika ada
+            // hapus detail pembelian lama jika ada
             $object->details()->delete();
 
             // Simpan semua detail pembelian
@@ -411,10 +400,16 @@ class PenjualanController extends Controller
                 $validatedData['details']
             );
 
-            //jika status sudah completed
+            $object->tasks()->update([
+                'start_at' => $object->start_at,
+                'end_at' => $object->end_at,
+                'cabang_id' => $object->cabang_id,
+            ]);
+
+            // jika status sudah completed
             if ($object->status === 'completed') {
 
-                //pelanggan mendapatkan poin dari layanan yang dibeli
+                // pelanggan mendapatkan poin dari layanan yang dibeli
                 for ($i = 0; $i < count($validatedData['details']); $i++) {
                     $detail = $validatedData['details'][$i];
                     $layanan = Layanan::find($detail['layanan_id']);
@@ -439,6 +434,7 @@ class PenjualanController extends Controller
     public function destroy(Penjualan $object)
     {
         $object->delete();
+
         return redirect()->route('penjualans.index')->with('success', 'Penjualan deleted successfully.');
     }
 }

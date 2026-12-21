@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ruang;
 use App\Models\Task;
 use App\Services\TaskAssignmentService;
+use App\Support\CabangScope;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -101,47 +102,74 @@ class TaskController extends Controller
         $start = $date->copy()->startOfDay();
         $end = $date->copy()->endOfDay();
 
+        $cabangId = CabangScope::resolveSelectedCabangId($request, auth()->user());
+        $canSelectCabang = CabangScope::canSelectCabang(auth()->user());
+
         $ruangs = Ruang::query();
-
-        if ($request->has('cabang_id') && $request->input('cabang_id') != '') {
-            $ruangs->where('cabang_id', $request->input('cabang_id'));
-        }
-        $ruangs = $ruangs->orderBy('name')->get();
-
         $tasks = Task::with([
             'ruangs:id,name',
             'terapis:id,name',
+            'penjualan:id,status',
         ])
             ->where('start_at', '<=', $end)
-            ->where('end_at', '>=', $start);
+            ->where('end_at', '>=', $start)
+            ->where(function ($statusQuery) {
+                $statusQuery->whereNull('penjualan_id')
+                    ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
+            });
 
-        if ($request->has('cabang_id') && $request->input('cabang_id') != '') {
-            $tasks->where('cabang_id', $request->input('cabang_id'));
+        if ($cabangId) {
+            $ruangs->where('cabang_id', $cabangId);
+            $tasks->where('cabang_id', $cabangId);
+        } elseif (! $canSelectCabang) {
+            $ruangs->whereRaw('1 = 0');
+            $tasks->whereRaw('1 = 0');
         }
-        $tasks = $tasks->get();
+
+        $ruangs = $ruangs->orderBy('name')->get();
+        $tasks = $tasks->orderBy('start_at')->get();
+
+        $rooms = $ruangs->map(fn ($ruang) => [
+            'id' => $ruang->id,
+            'name' => $ruang->name,
+        ])->values();
+
+        if ($tasks->contains(fn ($task) => $task->ruangs->isEmpty())) {
+            $rooms->push([
+                'id' => 'unassigned',
+                'name' => 'Belum ada ruang',
+            ]);
+        }
 
         return response()->json([
             'date' => $date->toDateString(),
 
-            'rooms' => $ruangs->map(fn ($ruang) => [
-                'id' => $ruang->id,
-                'name' => $ruang->name,
-            ]),
+            'rooms' => $rooms,
 
-            'tasks' => $tasks->map(fn ($task) => [
-                'id' => $task->id,
-                'title' => $task->title,
-                'keterangan' => $task->keterangan,
-                'start_at' => $task->start_at,
-                'end_at' => $task->end_at,
-
-                'rooms' => $task->ruangs->map(fn ($ruang) => [
+            'tasks' => $tasks->map(function ($task) {
+                $rooms = $task->ruangs->map(fn ($ruang) => [
                     'id' => $ruang->id,
                     'name' => $ruang->name,
-                ]),
+                ])->values();
 
-                'terapis' => $task->terapis->pluck('name'),
-            ]),
+                if ($rooms->isEmpty()) {
+                    $rooms = collect([[
+                        'id' => 'unassigned',
+                        'name' => 'Belum ada ruang',
+                    ]]);
+                }
+
+                return [
+                    'id' => $task->id,
+                    'title' => $task->title,
+                    'keterangan' => $task->keterangan,
+                    'start_at' => $task->start_at?->toIso8601String(),
+                    'end_at' => $task->end_at?->toIso8601String(),
+                    'url' => route('tasks.edit', $task),
+                    'rooms' => $rooms,
+                    'terapis' => $task->terapis->pluck('name'),
+                ];
+            }),
         ]);
     }
 

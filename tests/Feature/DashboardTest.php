@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,8 +19,12 @@ class DashboardTest extends TestCase
 
     public function test_authenticated_users_can_visit_the_dashboard(): void
     {
-        $this->actingAs($user = User::factory()->create());
+        $user = User::factory()->create();
+        $role = Role::create(['name' => 'owner']);
+        $permission = Permission::create(['name' => 'view-dashboard']);
+        $role->permissions()->attach($permission->id);
+        $user->roles()->attach($role->id);
 
-        $this->get('/dashboard')->assertStatus(200);
+        $this->actingAs($user)->get('/dashboard')->assertOk();
     }
 }
