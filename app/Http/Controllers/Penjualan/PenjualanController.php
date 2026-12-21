@@ -240,7 +240,7 @@ class PenjualanController extends Controller
             $pesan .= 'Diskon: '.$penjualan->labelDiskon().' - Rp '.number_format($penjualan->diskon_nominal, 0, ',', '.')."\n";
         }
         if ((int) $penjualan->poin_digunakan > 0) {
-            $pesan .= 'Poin digunakan: '.(int) $penjualan->poin_digunakan.' (- Rp '.number_format($penjualan->poin_nominal, 0, ',', '.').")\n";
+            $pesan .= 'Poin digunakan: '.(int) $penjualan->poin_digunakan."\n";
         }
         $pesan .= 'Total: Rp '.number_format($penjualan->totalHarga(), 0, ',', '.')."\n";
 
@@ -337,14 +337,12 @@ class PenjualanController extends Controller
             ->get(['id'])
             ->mapWithKeys(fn (Pelanggan $pelanggan) => [(string) $pelanggan->id => (int) ($pelanggan->total_poin ?? 0)])
             ->all();
-        $nilaiPoin = app(PoinRedeemService::class)->nilaiPoin();
 
         return view('penjualans.create', array_merge($structure, [
             'layanan_options' => $layanan_options,
             'layanan_data' => $layanan_data,
             'diskons' => $diskons,
             'poinPelanggan' => $poinPelanggan,
-            'nilaiPoin' => $nilaiPoin,
         ]));
     }
 
@@ -396,7 +394,7 @@ class PenjualanController extends Controller
 
             if ($request->filled('pembayaran_pertama') && (float) $request->pembayaran_pertama > $penjualan->totalKekurangan()) {
                 throw ValidationException::withMessages([
-                    'pembayaran_pertama' => 'Pembayaran pertama tidak boleh melebihi total setelah diskon dan poin.',
+                    'pembayaran_pertama' => 'Pembayaran pertama tidak boleh melebihi total setelah diskon.',
                 ]);
             }
 
@@ -413,8 +411,10 @@ class PenjualanController extends Controller
                         if ($pelanggan) {
                             PelangganPoin::create([
                                 'pelanggan_id' => $pelanggan->id,
+                                'penjualan_id' => $penjualan->id,
                                 'poin' => $poin,
                                 'tanggal_dapat' => now(),
+                                'keterangan' => 'Poin dari order '.$penjualan->no_invoice,
                             ]);
                         }
                     }
@@ -503,15 +503,6 @@ class PenjualanController extends Controller
 
             app(DiskonPenerapanService::class)->hitungUlang($object);
 
-            $object->refresh()->load(['details.layanan', 'penjualanPembayarans']);
-            $sisaSetelahDiskon = max($object->subtotalHarga() - (float) ($object->diskon_nominal ?? 0), 0);
-
-            if ((float) ($object->poin_nominal ?? 0) > $sisaSetelahDiskon) {
-                throw ValidationException::withMessages([
-                    'details' => 'Total order tidak boleh lebih kecil dari nilai poin yang sudah digunakan.',
-                ]);
-            }
-
             if ($object->status === 'cancelled') {
                 app(PoinRedeemService::class)->kembalikan($object);
             }
@@ -535,8 +526,10 @@ class PenjualanController extends Controller
                         if ($pelanggan) {
                             PelangganPoin::create([
                                 'pelanggan_id' => $pelanggan->id,
+                                'penjualan_id' => $object->id,
                                 'poin' => $poin,
                                 'tanggal_dapat' => now(),
+                                'keterangan' => 'Poin dari order '.$object->no_invoice,
                             ]);
                         }
                     }

@@ -132,7 +132,7 @@
                             <tr>
                                 <td class="px-4 py-3 text-gray-900 dark:text-gray-100">{{ $riwayatPoin->tanggal_dapat?->format('d/m/Y H:i') ?? '-' }}</td>
                                 <td class="px-4 py-3 font-semibold {{ $riwayatPoin->poin < 0 ? 'text-red-600' : 'text-green-600' }}">{{ $riwayatPoin->poin > 0 ? '+'.$riwayatPoin->poin : $riwayatPoin->poin }}</td>
-                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $riwayatPoin->keterangan ?: ($riwayatPoin->poin < 0 ? 'Pemakaian poin' : 'Poin masuk') }}</td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $riwayatPoin->keterangan ?: ($riwayatPoin->poin < 0 ? 'Pakai poin' : 'Poin masuk') }}</td>
                             </tr>
                             @empty
                             <tr>

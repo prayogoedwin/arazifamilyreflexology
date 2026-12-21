@@ -5,25 +5,15 @@ namespace App\Services;
 use App\Models\Pelanggan\Pelanggan;
 use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
-use App\Models\Setting;
 use Illuminate\Validation\ValidationException;
 
 class PoinRedeemService
 {
-    public function nilaiPoin(): int
-    {
-        $nilai = (int) Setting::get('nilai_poin', 1000);
-
-        return $nilai > 0 ? $nilai : 1000;
-    }
-
     public function terapkan(Penjualan $penjualan, int $poinDigunakan): void
     {
         if ($poinDigunakan <= 0) {
             return;
         }
-
-        $penjualan->loadMissing(['details.layanan', 'penjualanPembayarans']);
 
         if (! $penjualan->pelanggan_id) {
             throw ValidationException::withMessages([
@@ -47,20 +37,10 @@ class PoinRedeemService
             ]);
         }
 
-        $nilaiPoin = $this->nilaiPoin();
-        $poinNominal = $poinDigunakan * $nilaiPoin;
-        $sisaTagihan = max($penjualan->subtotalHarga() - (float) ($penjualan->diskon_nominal ?? 0), 0);
-
-        if ($poinNominal > $sisaTagihan) {
-            throw ValidationException::withMessages([
-                'poin_digunakan' => 'Nilai poin melebihi total order setelah diskon.',
-            ]);
-        }
-
         $penjualan->update([
             'poin_digunakan' => $poinDigunakan,
-            'nilai_poin' => $nilaiPoin,
-            'poin_nominal' => $poinNominal,
+            'nilai_poin' => null,
+            'poin_nominal' => 0,
         ]);
 
         PelangganPoin::create([
@@ -68,7 +48,7 @@ class PoinRedeemService
             'penjualan_id' => $penjualan->id,
             'poin' => -$poinDigunakan,
             'tanggal_dapat' => now(),
-            'keterangan' => 'Redeem order '.$penjualan->no_invoice,
+            'keterangan' => 'Pakai poin order '.$penjualan->no_invoice,
         ]);
     }
 

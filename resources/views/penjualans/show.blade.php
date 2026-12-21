@@ -177,9 +177,9 @@
                             @endif
                             @if((int) $penjualan->poin_digunakan > 0)
                             <tr class="text-gray-900 dark:text-white">
-                                <td class="px-4 py-3 text-right" colspan="2">Poin digunakan ({{ (int) $penjualan->poin_digunakan }}):</td>
+                                <td class="px-4 py-3 text-right" colspan="2">Poin digunakan:</td>
                                 <td class="px-4 py-3 text-center font-bold">
-                                    - Rp {{ number_format($penjualan->poin_nominal, 0, ',', '.') }}
+                                    {{ (int) $penjualan->poin_digunakan }}
                                 </td>
                             </tr>
                             @endif
@@ -547,9 +547,8 @@
 
             const subtotal = items.reduce((s, i) => s + i.subtotal, 0);
             const diskonNominal = Number(data.diskon_nominal || 0);
-            const poinNominal = Number(data.poin_nominal || 0);
             const poinDigunakan = Number(data.poin_digunakan || 0);
-            const total = Math.max(subtotal - diskonNominal - poinNominal, 0);
+            const total = Math.max(subtotal - diskonNominal, 0);
             const totalPoin = items.reduce((s, i) => s + i.poin * i.qty, 0);
 
             const mulai = fmtDate(data.start_at, S.timezone);
@@ -594,14 +593,12 @@
             push(t(divider('-', W)));
 
             // ----- Total -----
-            if (diskonNominal > 0 || poinNominal > 0) {
-                push(t(lineLR('SUBTOTAL', rp(subtotal), W)));
-            }
             if (diskonNominal > 0) {
+                push(t(lineLR('SUBTOTAL', rp(subtotal), W)));
                 push(t(lineLR('DISKON', '-' + rp(diskonNominal), W)));
             }
             if (poinDigunakan > 0) {
-                push(t(lineLR('POIN ' + poinDigunakan, '-' + rp(poinNominal), W)));
+                push(t(lineLR('POIN DIGUNAKAN', String(poinDigunakan), W)));
             }
             push(new Uint8Array(ESCPOS.boldOn));
             push(t(lineLR('TOTAL', rp(total), W)));

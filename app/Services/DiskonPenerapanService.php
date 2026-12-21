@@ -39,7 +39,7 @@ class DiskonPenerapanService
             ? $this->hitungDariSnapshot($penjualan, $subtotal)
             : $diskon->hitungPotongan($subtotal);
 
-        $this->pastikanPembayaranTidakMelebihi($penjualan, $subtotal - $potongan - (float) ($penjualan->poin_nominal ?? 0));
+        $this->pastikanPembayaranTidakMelebihi($penjualan, $subtotal - $potongan);
 
         $penjualan->update([
             'diskon_id' => $diskon->id,
@@ -61,7 +61,7 @@ class DiskonPenerapanService
         $subtotal = $penjualan->subtotalHarga();
         $potongan = $this->hitungDariSnapshot($penjualan, $subtotal);
 
-        $this->pastikanPembayaranTidakMelebihi($penjualan, $subtotal - $potongan - (float) ($penjualan->poin_nominal ?? 0));
+        $this->pastikanPembayaranTidakMelebihi($penjualan, $subtotal - $potongan);
 
         $penjualan->update([
             'diskon_nominal' => $potongan,
@@ -71,10 +71,7 @@ class DiskonPenerapanService
     public function hapus(Penjualan $penjualan): void
     {
         $penjualan->loadMissing(['details.layanan', 'penjualanPembayarans']);
-        $this->pastikanPembayaranTidakMelebihi(
-            $penjualan,
-            $penjualan->subtotalHarga() - (float) ($penjualan->poin_nominal ?? 0)
-        );
+        $this->pastikanPembayaranTidakMelebihi($penjualan, $penjualan->subtotalHarga());
 
         $penjualan->update([
             'diskon_id' => null,

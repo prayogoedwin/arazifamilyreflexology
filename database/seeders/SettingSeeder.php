@@ -30,9 +30,6 @@ class SettingSeeder extends Seeder
             ['key' => 'instagram',         'value' => 'https://instagram.com/arazi',        'type' => 'string',  'group' => 'social'],
             ['key' => 'facebook',          'value' => 'https://facebook.com/arazi',         'type' => 'string',  'group' => 'social'],
 
-            // Nilai tukar poin
-            ['key' => 'nilai_poin', 'value' => '1000', 'type' => 'number', 'group' => 'poin'],
-
             // Services (JSON array)
             ['key' => 'services', 'value' => json_encode([
                 ['icon' => 'i-foot',   'name' => 'Refleksi Kaki',  'desc' => 'Pijat titik refleksi pada telapak kaki untuk melancarkan peredaran darah dan meredakan lelah.'],

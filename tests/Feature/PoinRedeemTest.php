@@ -11,7 +11,6 @@ use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -25,10 +24,6 @@ class PoinRedeemTest extends TestCase
         [$kasir, $cabang] = $this->makeUser();
         $pelanggan = $this->makePelanggan($kasir);
         $this->beriPoin($kasir, $pelanggan, 18);
-        Setting::query()->updateOrCreate(
-            ['key' => 'nilai_poin'],
-            ['value' => '1000', 'type' => 'number', 'group' => 'poin']
-        );
 
         $this->actingAs($kasir)
             ->withSession(['selected_cabang_id' => $cabang->id])
@@ -37,6 +32,7 @@ class PoinRedeemTest extends TestCase
             ->assertSee('Poin dimiliki')
             ->assertSee('Maksimal bisa dipakai')
             ->assertSee('poin_digunakan', false)
+            ->assertDontSee('1 poin = Rp')
             ->assertSee('\u0022'.$pelanggan->id.'\u0022:18', false);
     }
 
@@ -46,10 +42,6 @@ class PoinRedeemTest extends TestCase
         $pelanggan = $this->makePelanggan($kasir);
         $layanan = $this->makeLayanan($kasir, 100000);
         $this->beriPoin($kasir, $pelanggan, 18);
-        Setting::query()->updateOrCreate(
-            ['key' => 'nilai_poin'],
-            ['value' => '1000', 'type' => 'number', 'group' => 'poin']
-        );
 
         $this->actingAs($kasir)
             ->withSession(['selected_cabang_id' => $cabang->id])
@@ -68,21 +60,22 @@ class PoinRedeemTest extends TestCase
         $penjualan = Penjualan::query()->latest('id')->first();
 
         $this->assertSame(8, (int) $penjualan->poin_digunakan);
-        $this->assertEquals(8000, $penjualan->poin_nominal);
-        $this->assertEquals(92000, $penjualan->fresh(['details.layanan'])->totalHarga());
+        $this->assertEquals(0, $penjualan->poin_nominal);
+        $this->assertEquals(100000, $penjualan->fresh(['details.layanan'])->totalHarga());
         $this->assertSame(10, (int) $pelanggan->fresh()->totalPoin());
         $this->assertDatabaseHas('pelanggan_poins', [
             'pelanggan_id' => $pelanggan->id,
             'penjualan_id' => $penjualan->id,
             'poin' => -8,
-            'keterangan' => 'Redeem order '.$penjualan->no_invoice,
+            'keterangan' => 'Pakai poin order '.$penjualan->no_invoice,
         ]);
 
         $this->actingAs($kasir)
             ->get(route('penjualans.show', $penjualan))
             ->assertOk()
             ->assertSee('Poin digunakan')
-            ->assertSee('Rp 92.000')
+            ->assertSee('Rp 100.000')
+            ->assertDontSee('- Rp 8.000')
             ->assertSee(urlencode('Poin digunakan: 8'));
 
         $this->actingAs($kasir)
@@ -119,16 +112,12 @@ class PoinRedeemTest extends TestCase
         $this->assertSame(5, (int) $pelanggan->fresh()->totalPoin());
     }
 
-    public function test_redeem_works_with_discount_and_cannot_exceed_bill(): void
+    public function test_redeem_with_discount_only_discount_reduces_bill(): void
     {
         [$kasir, $cabang] = $this->makeUser();
         $pelanggan = $this->makePelanggan($kasir);
         $layanan = $this->makeLayanan($kasir, 10000);
         $this->beriPoin($kasir, $pelanggan, 20);
-        Setting::query()->updateOrCreate(
-            ['key' => 'nilai_poin'],
-            ['value' => '1000', 'type' => 'number', 'group' => 'poin']
-        );
         $diskon = Diskon::create([
             'name' => 'Potongan 2rb',
             'tipe' => 'nominal',
@@ -153,12 +142,12 @@ class PoinRedeemTest extends TestCase
 
         $penjualan = Penjualan::query()->latest('id')->first();
         $this->assertEquals(2000, $penjualan->diskon_nominal);
-        $this->assertEquals(8000, $penjualan->poin_nominal);
-        $this->assertEquals(0, $penjualan->fresh(['details.layanan'])->totalHarga());
+        $this->assertEquals(0, $penjualan->poin_nominal);
+        $this->assertEquals(8000, $penjualan->fresh(['details.layanan'])->totalHarga());
+        $this->assertSame(12, (int) $pelanggan->fresh()->totalPoin());
 
         $this->actingAs($kasir)
             ->withSession(['selected_cabang_id' => $cabang->id])
-            ->from(route('penjualans.create'))
             ->post(route('penjualans.store'), [
                 'pelanggan_id' => $pelanggan->id,
                 'status' => 'booking',
@@ -170,8 +159,57 @@ class PoinRedeemTest extends TestCase
                 'diskon_id' => $diskon->id,
                 'poin_digunakan' => 9,
             ])
-            ->assertRedirect(route('penjualans.create'))
-            ->assertSessionHasErrors('poin_digunakan');
+            ->assertRedirect();
+
+        $this->assertSame(3, (int) $pelanggan->fresh()->totalPoin());
+        $this->assertSame(2, Penjualan::query()->count());
+    }
+
+    public function test_completed_order_records_earned_and_used_points(): void
+    {
+        [$kasir, $cabang] = $this->makeUser(['show-pelanggans']);
+        $pelanggan = $this->makePelanggan($kasir);
+        $layanan = $this->makeLayanan($kasir, 100000);
+        $this->beriPoin($kasir, $pelanggan, 18);
+
+        $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->post(route('penjualans.store'), [
+                'pelanggan_id' => $pelanggan->id,
+                'status' => 'completed',
+                'start_at' => '2026-12-21 10:00:00',
+                'end_at' => '2026-12-21 11:00:00',
+                'details' => [
+                    ['layanan_id' => $layanan->id],
+                ],
+                'poin_digunakan' => 8,
+            ])
+            ->assertRedirect();
+
+        $penjualan = Penjualan::query()->latest('id')->first();
+
+        $this->assertSame(21, (int) $pelanggan->fresh()->totalPoin());
+        $this->assertDatabaseHas('pelanggan_poins', [
+            'pelanggan_id' => $pelanggan->id,
+            'penjualan_id' => $penjualan->id,
+            'poin' => -8,
+            'keterangan' => 'Pakai poin order '.$penjualan->no_invoice,
+        ]);
+        $this->assertDatabaseHas('pelanggan_poins', [
+            'pelanggan_id' => $pelanggan->id,
+            'penjualan_id' => $penjualan->id,
+            'poin' => 11,
+            'keterangan' => 'Poin dari order '.$penjualan->no_invoice,
+        ]);
+
+        $this->actingAs($kasir)
+            ->get(route('pelanggans.show', $pelanggan))
+            ->assertOk()
+            ->assertSee('Riwayat Poin')
+            ->assertSee('Pakai poin order '.$penjualan->no_invoice)
+            ->assertSee('Poin dari order '.$penjualan->no_invoice)
+            ->assertSee('-8')
+            ->assertSee('+11');
     }
 
     public function test_cancelled_or_deleted_order_returns_points(): void
@@ -180,10 +218,6 @@ class PoinRedeemTest extends TestCase
         $pelanggan = $this->makePelanggan($kasir);
         $layanan = $this->makeLayanan($kasir, 100000);
         $this->beriPoin($kasir, $pelanggan, 10);
-        Setting::query()->updateOrCreate(
-            ['key' => 'nilai_poin'],
-            ['value' => '1000', 'type' => 'number', 'group' => 'poin']
-        );
 
         $this->actingAs($kasir)
             ->withSession(['selected_cabang_id' => $cabang->id])

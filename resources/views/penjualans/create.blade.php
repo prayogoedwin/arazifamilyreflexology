@@ -299,7 +299,6 @@
         },
 
         poinMap: @js($poinPelanggan ?? []),
-        nilaiPoin: @js((int) ($nilaiPoin ?? 1000)),
         pelangganId: @js((string) old('pelanggan_id', '')),
         poinDimiliki: 0,
         poinDigunakan: @js((int) old('poin_digunakan', 0)),
@@ -324,13 +323,11 @@
         },
 
         get maxPoin() {
-            if (!this.pelangganId || this.nilaiPoin <= 0) {
+            if (!this.pelangganId) {
                 return 0;
             }
 
-            const byBill = Math.floor(this.totalSetelahDiskon / this.nilaiPoin);
-
-            return Math.max(Math.min(this.poinDimiliki, byBill), 0);
+            return Math.max(this.poinDimiliki, 0);
         },
 
         clampPoin() {
@@ -342,14 +339,6 @@
                 used = this.maxPoin;
             }
             this.poinDigunakan = used;
-        },
-
-        get potonganPoin() {
-            return (Number(this.poinDigunakan) || 0) * this.nilaiPoin;
-        },
-
-        get totalAkhir() {
-            return Math.max(this.totalSetelahDiskon - this.potonganPoin, 0);
         }
     }"
                     class="mb-6">
@@ -443,21 +432,12 @@
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr x-show="potonganPoin > 0">
-                                    <td colspan="2" class="p-3 text-right font-semibold">
-                                        Poin
-                                    </td>
-                                    <td class="p-3 font-bold text-blue-600">
-                                        - <span x-text="formatNumber(potonganPoin)"></span>
-                                    </td>
-                                    <td></td>
-                                </tr>
                                 <tr>
                                     <td colspan="2" class="p-3 text-right font-semibold">
                                         Total
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
-                                        <span x-text="formatNumber(totalAkhir)"></span>
+                                        <span x-text="formatNumber(totalSetelahDiskon)"></span>
                                     </td>
                                     <td></td>
                                 </tr>
@@ -535,7 +515,6 @@
                         <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">
                             Poin dimiliki: <span class="font-semibold" x-text="poinDimiliki"></span>.
                             Maksimal bisa dipakai: <span class="font-semibold" x-text="maxPoin"></span>.
-                            1 poin = Rp <span x-text="formatNumber(nilaiPoin)"></span>.
                         </p>
                         <input
                             id="poin_digunakan"

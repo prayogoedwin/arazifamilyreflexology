@@ -380,10 +380,10 @@
                                 @if((int) $data->poin_digunakan > 0)
                                 <tr>
                                     <td colspan="2" class="p-3 text-right font-semibold">
-                                        Poin digunakan ({{ (int) $data->poin_digunakan }})
+                                        Poin digunakan
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
-                                        - Rp {{ number_format($data->poin_nominal, 0, ',', '.') }}
+                                        {{ (int) $data->poin_digunakan }}
                                     </td>
                                     <td></td>
                                 </tr>
@@ -394,11 +394,11 @@
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
                                         @if($data->diskon_tipe === 'persen')
-                                        <span x-text="formatNumber(Math.max(grandTotal - Math.min(Math.round(grandTotal * {{ (float) $data->diskon_nilai }} / 100), grandTotal) - {{ (float) ($data->poin_nominal ?? 0) }}, 0))"></span>
+                                        <span x-text="formatNumber(Math.max(grandTotal - Math.min(Math.round(grandTotal * {{ (float) $data->diskon_nilai }} / 100), grandTotal), 0))"></span>
                                         @elseif($data->diskon_tipe === 'nominal')
-                                        <span x-text="formatNumber(Math.max(grandTotal - Math.min({{ (float) $data->diskon_nilai }}, grandTotal) - {{ (float) ($data->poin_nominal ?? 0) }}, 0))"></span>
+                                        <span x-text="formatNumber(Math.max(grandTotal - Math.min({{ (float) $data->diskon_nilai }}, grandTotal), 0))"></span>
                                         @else
-                                        <span x-text="formatNumber(Math.max(grandTotal - {{ (float) ($data->poin_nominal ?? 0) }}, 0))"></span>
+                                        <span x-text="formatNumber(grandTotal)"></span>
                                         @endif
                                     </td>
                                     <td></td>

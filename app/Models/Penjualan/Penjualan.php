@@ -257,10 +257,7 @@ class Penjualan extends Model
 
     public function totalHarga()
     {
-        return max(
-            $this->subtotalHarga() - (float) ($this->diskon_nominal ?? 0) - (float) ($this->poin_nominal ?? 0),
-            0
-        );
+        return max($this->subtotalHarga() - (float) ($this->diskon_nominal ?? 0), 0);
     }
 
     public function labelDiskon(): string
