@@ -156,13 +156,31 @@ class TaskController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = Task::query();
+            $objects = Task::query()->withCount(['ruangs', 'terapis'])->orderByDesc('id');
 
             return DataTables::of($objects)
                 ->addIndexColumn()
                 ->addColumn('foreign_id', function ($row) {
                     return $row->foreign ? $row->foreign->name : '';
                 })
+                ->addColumn('ruang_status', function ($row) {
+                    return view('tasks.assignment-status', [
+                        'rooms' => (int) $row->ruangs_count,
+                        'therapists' => (int) $row->terapis_count,
+                        'kind' => 'ruang',
+                    ])->render();
+                })
+                ->addColumn('terapis_status', function ($row) {
+                    return view('tasks.assignment-status', [
+                        'rooms' => (int) $row->ruangs_count,
+                        'therapists' => (int) $row->terapis_count,
+                        'kind' => 'terapis',
+                    ])->render();
+                })
+                ->orderColumn('ruang_status', 'ruangs_count $1')
+                ->orderColumn('terapis_status', 'terapis_count $1')
+                ->filterColumn('ruang_status', function () {})
+                ->filterColumn('terapis_status', function () {})
                 ->addColumn('actions', function ($row) {
                     $actions = '';
 
@@ -189,7 +207,7 @@ class TaskController extends Controller
                 ->editColumn('end_at', function ($row) {
                     return $row->end_at ? $row->end_at->format('Y-m-d H:i') : '';
                 })
-                ->rawColumns(['actions'])
+                ->rawColumns(['actions', 'ruang_status', 'terapis_status'])
                 ->make(true);
         }
     }

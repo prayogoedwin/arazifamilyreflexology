@@ -113,6 +113,37 @@ class TaskAssignmentTest extends TestCase
         $this->assertEquals([$room->id], $task->fresh()->ruangs()->pluck('ruangs.id')->all());
     }
 
+    public function test_task_index_lists_newest_first_with_assignment_status(): void
+    {
+        [$user, $cabang] = $this->makeEditor();
+        $this->actingAs($user);
+
+        $room = $this->makeRoom($user, $cabang, 'Ruang A');
+        $terapis = $this->makeTerapis($user, $cabang, 'Sari');
+
+        $older = $this->makeTask($user, $cabang, '2026-12-21 09:00:00', '2026-12-21 10:00:00');
+        $newer = $this->makeTask($user, $cabang, '2026-12-21 18:00:00', '2026-12-21 19:00:00');
+        $newer->ruangs()->sync([$room->id]);
+        $newer->terapis()->sync([$terapis->id]);
+
+        $this->get(route('tasks.index'))
+            ->assertOk()
+            ->assertSee('Ruang')
+            ->assertSee('Terapis')
+            ->assertSee("[0, 'desc']", false);
+
+        $response = $this->getJson(route('tasks.indexTable'), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->assertOk();
+
+        $rows = collect($response->json('data'));
+        $this->assertSame($newer->id, $rows->first()['id']);
+        $this->assertStringContainsString('1 ruang', $rows->firstWhere('id', $newer->id)['ruang_status']);
+        $this->assertStringContainsString('Tiap ruang sudah ada terapis', $rows->firstWhere('id', $newer->id)['terapis_status']);
+        $this->assertStringContainsString('Belum ada ruang', $rows->firstWhere('id', $older->id)['ruang_status']);
+        $this->assertStringContainsString('Menunggu ruang', $rows->firstWhere('id', $older->id)['terapis_status']);
+    }
+
     private function makeEditor(): array
     {
         $user = User::factory()->create();

@@ -92,7 +92,9 @@
                 if (c.inTable) columns.push({
                     data: c.data,
                     name: c.display_value,
-                    defaultContent: '-'
+                    defaultContent: '-',
+                    searchable: c.searchable !== false,
+                    orderable: c.orderable !== false
                 });
             }
 
@@ -108,15 +110,13 @@
                 });
             }
 
-            console.log(columns)
-
             $('#dynamic-table').DataTable({
                 processing: true,
                 serverSide: true,
                 ajax: "{{ route($table . '.indexTable') }}",
                 columns: columns,
                 order: [
-                    [0, 'asc']
+                    [{{ (int) ($table_order_column ?? 0) }}, '{{ ($table_order_dir ?? 'asc') === 'desc' ? 'desc' : 'asc' }}']
                 ],
                 language: {
                     search: "_INPUT_",
