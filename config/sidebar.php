@@ -104,6 +104,13 @@ return [
         ],
     ],
     [
+        'title' => 'Diskon',
+        'icon' => 'fas-percent',
+        'route' => 'diskons.index',
+        'active' => 'diskons*',
+        'permission' => 'view-diskons',
+    ],
+    [
         'title' => 'Order',
         'icon' => 'fas-shopping-cart',
         'active' => ['penjualans*'],

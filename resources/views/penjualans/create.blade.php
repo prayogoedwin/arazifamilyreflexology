@@ -271,11 +271,31 @@
             return new Intl.NumberFormat('id-ID').format(value || 0);
         },
 
+        diskonId: @js((string) old('diskon_id', '')),
+        diskons: @js(($diskons ?? collect())->mapWithKeys(fn ($diskon) => [(string) $diskon->id => ['tipe' => $diskon->tipe, 'nilai' => (float) $diskon->nilai]])->all()),
+
         get grandTotal() {
             return this.items.reduce(
                 (total, item) => total + Number(item.total_harga || 0),
                 0
             );
+        },
+
+        get potongan() {
+            const diskon = this.diskons[this.diskonId];
+            if (!diskon || this.grandTotal <= 0) {
+                return 0;
+            }
+
+            const potongan = diskon.tipe === 'persen'
+                ? Math.round(this.grandTotal * (diskon.nilai / 100))
+                : diskon.nilai;
+
+            return Math.min(Math.max(potongan, 0), this.grandTotal);
+        },
+
+        get totalSetelahDiskon() {
+            return Math.max(this.grandTotal - this.potongan, 0);
         }
     }"
                     class="mb-6">
@@ -353,10 +373,28 @@
                             <tfoot class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
                                     <td colspan="2" class="p-3 text-right font-semibold">
-                                        Grand Total
+                                        Subtotal
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
                                         <span x-text="formatNumber(grandTotal)"></span>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                                <tr x-show="potongan > 0">
+                                    <td colspan="2" class="p-3 text-right font-semibold">
+                                        Diskon
+                                    </td>
+                                    <td class="p-3 font-bold text-blue-600">
+                                        - <span x-text="formatNumber(potongan)"></span>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="2" class="p-3 text-right font-semibold">
+                                        Total
+                                    </td>
+                                    <td class="p-3 font-bold text-blue-600">
+                                        <span x-text="formatNumber(totalSetelahDiskon)"></span>
                                     </td>
                                     <td></td>
                                 </tr>
@@ -417,6 +455,14 @@
                                 </button>
                             </div>
                         </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <x-forms.select label="Diskon" name="diskon_id"
+                            :options="['' => 'Tanpa diskon'] + ($diskons ?? collect())->mapWithKeys(fn ($diskon) => [$diskon->id => $diskon->name.' - '.$diskon->labelNilai()])->all()"
+                            :currentvalue="old('diskon_id')"
+                            x-model="diskonId" />
+                        <p class="mt-1 text-sm text-gray-500">Hanya diskon aktif yang bisa dipilih.</p>
                     </div>
                 </div>
 

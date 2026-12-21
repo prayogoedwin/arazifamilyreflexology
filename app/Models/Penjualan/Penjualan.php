@@ -3,32 +3,42 @@
 namespace App\Models\Penjualan;
 
 use App\Models\Cabang;
+use App\Models\Diskon;
 use App\Models\Layanan\Layanan;
-use App\Models\Layanan\LayananKategori;
-use App\Models\Task;
 use App\Models\Pelanggan\Pelanggan;
+use App\Models\Task;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Penjualan extends Model
 {
     use SoftDeletes;
+
     protected $table = 'penjualans';
+
     protected $fillable = [
         'cabang_id',
         'no_invoice',
         'pelanggan_id',
+        'diskon_id',
+        'diskon_nama',
+        'diskon_tipe',
+        'diskon_nilai',
+        'diskon_nominal',
         'status',
         'start_at',
         'end_at',
         'created_by',
         'updated_by',
-        'deleted_by'
+        'deleted_by',
     ];
 
     protected $casts = [
         'cabang_id' => 'integer',
         'pelanggan_id' => 'integer',
+        'diskon_id' => 'integer',
+        'diskon_nilai' => 'float',
+        'diskon_nominal' => 'float',
 
         'start_at' => 'datetime',
         'end_at' => 'datetime',
@@ -44,14 +54,14 @@ class Penjualan extends Model
                 $model->created_by = auth()->id();
                 $model->updated_by = auth()->id();
             }
-            //format no_invoice = P[tahun][bulan]#[id]
+            // format no_invoice = P[tahun][bulan]#[id]
             $no_invoice = 'temp';
             $model->no_invoice = $no_invoice;
         });
 
         static::created(function ($model) {
-            //format no_invoice = P[tahun][bulan]#[id]
-            $no_invoice = 'P' . now()->format('Ym') . '#' . $model->id;
+            // format no_invoice = P[tahun][bulan]#[id]
+            $no_invoice = 'P'.now()->format('Ym').'#'.$model->id;
             $model->no_invoice = $no_invoice;
             $model->save();
         });
@@ -61,8 +71,6 @@ class Penjualan extends Model
                 $model->updated_by = auth()->id();
             }
         });
-
-
 
         static::deleting(function ($model) {
             if (auth()->check()) {
@@ -89,7 +97,7 @@ class Penjualan extends Model
                     'type' => 'select',
                     'validation' => 'nullable|exists:cabangs,id',
                     'label' => 'Cabang',
-                    'options' => \App\Models\Cabang::all()->pluck('name', 'id')->toArray(),
+                    'options' => Cabang::all()->pluck('name', 'id')->toArray(),
                     'required' => false,
                     'inTable' => false,
                     'inCreateForm' => false,
@@ -101,7 +109,7 @@ class Penjualan extends Model
                     'data' => 'no_invoice',
                     'display_value' => 'no_invoice',
                     'type' => 'string',
-                    'validation' => 'nullable|string|max:255', //di auto generate
+                    'validation' => 'nullable|string|max:255', // di auto generate
                     'label' => 'No Invoice',
                     'required' => false,
                     'inTable' => true,
@@ -116,7 +124,7 @@ class Penjualan extends Model
                     'type' => 'custom_pelanggan',
                     'validation' => 'nullable|exists:pelanggans,id',
                     'label' => 'Pelanggan',
-                    'options' => \App\Models\Pelanggan\Pelanggan::all()->pluck('name', 'id')->toArray(),
+                    'options' => Pelanggan::all()->pluck('name', 'id')->toArray(),
                     'required' => false,
                     'inTable' => true,
                     'inCreateForm' => true,
@@ -178,13 +186,11 @@ class Penjualan extends Model
                     'inShowPage' => true,
                 ],
 
-
-
-            ]
+            ],
         ];
     }
 
-    //untuk keluaran api
+    // untuk keluaran api
     public function transformed()
     {
 
@@ -226,20 +232,45 @@ class Penjualan extends Model
         return $this->hasMany(PenjualanPembayaran::class, 'penjualan_id');
     }
 
-    public function totalHarga()
+    public function diskon()
     {
-        //tetap lewat relasi details
-        return $this->details->sum(function ($detail) {
+        return $this->belongsTo(Diskon::class, 'diskon_id');
+    }
+
+    public function subtotalHarga(): float
+    {
+        return (float) $this->details->sum(function ($detail) {
             return $detail->layanan ? $detail->layanan->harga : 0;
         });
     }
 
+    public function totalHarga()
+    {
+        return max($this->subtotalHarga() - (float) ($this->diskon_nominal ?? 0), 0);
+    }
+
+    public function labelDiskon(): string
+    {
+        if (! $this->diskon_nama) {
+            return 'Tanpa diskon';
+        }
+
+        if ($this->diskon_tipe === 'persen') {
+            $nilai = rtrim(rtrim(number_format((float) $this->diskon_nilai, 2, ',', '.'), '0'), ',');
+
+            return $this->diskon_nama.' ('.$nilai.'%)';
+        }
+
+        return $this->diskon_nama.' (Rp '.number_format((float) $this->diskon_nilai, 0, ',', '.').')';
+    }
+
     public function totalPoin(): int
     {
-        //jika statusnya belum selesai, poin belum didapat
+        // jika statusnya belum selesai, poin belum didapat
         if ($this->status !== 'completed') {
             return 0;
         }
+
         return $this->details->sum(function ($detail) {
             return $detail->layanan ? $detail->layanan->poin : 0;
         });
@@ -249,7 +280,6 @@ class Penjualan extends Model
     {
         return $this->penjualanPembayarans->sum('nominal');
     }
-
 
     public function statusPembayaran()
     {
@@ -269,6 +299,7 @@ class Penjualan extends Model
     {
         $totalHarga = $this->totalHarga();
         $totalPembayaran = $this->totalPembayaran();
+
         return max($totalHarga - $totalPembayaran, 0);
     }
 
@@ -284,7 +315,7 @@ class Penjualan extends Model
         $rules = [];
 
         foreach ($structure['columns'] as $column) {
-            if (!empty($column['validation'])) {
+            if (! empty($column['validation'])) {
                 $rules[$column['name']] = $column['validation'];
             }
         }

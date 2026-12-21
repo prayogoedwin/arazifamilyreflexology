@@ -4,16 +4,20 @@ namespace App\Http\Controllers\Penjualan;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cabang;
+use App\Models\Diskon;
 use App\Models\Layanan\Layanan;
 use App\Models\Pelanggan\PelangganPoin;
 use App\Models\Penjualan\Penjualan;
 use App\Models\Penjualan\PenjualanPembayaran;
 use App\Models\Setting;
 use App\Models\Task;
+use App\Services\DiskonPenerapanService;
 use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use PhpOffice\PhpSpreadsheet\Writer\Pdf;
 use Yajra\DataTables\Facades\DataTables;
 
@@ -157,8 +161,21 @@ class PenjualanController extends Controller
         // dd($data);
 
         $printWA = $this->generateWaUrl($object);
+        $diskons = Diskon::query()->aktif()->orderBy('name')->get();
 
-        return view('penjualans.show', array_merge($structure, ['data' => $data, 'penjualan' => $object, 'printWA' => $printWA]));
+        if ($object->diskon_id && ! $diskons->contains('id', $object->diskon_id)) {
+            $terpasang = Diskon::withTrashed()->find($object->diskon_id);
+            if ($terpasang) {
+                $diskons->prepend($terpasang);
+            }
+        }
+
+        return view('penjualans.show', array_merge($structure, [
+            'data' => $data,
+            'penjualan' => $object,
+            'printWA' => $printWA,
+            'diskons' => $diskons,
+        ]));
     }
 
     public function printOrder(Penjualan $object)
@@ -210,6 +227,10 @@ class PenjualanController extends Controller
         }
 
         $pesan .= "\n====================\n";
+        $pesan .= 'Subtotal: Rp '.number_format($penjualan->subtotalHarga(), 0, ',', '.')."\n";
+        if ((float) $penjualan->diskon_nominal > 0) {
+            $pesan .= 'Diskon: '.$penjualan->labelDiskon().' - Rp '.number_format($penjualan->diskon_nominal, 0, ',', '.')."\n";
+        }
         $pesan .= 'Total: Rp '.number_format($penjualan->totalHarga(), 0, ',', '.')."\n";
 
         if ($penjualan->dp_amount) {
@@ -265,6 +286,22 @@ class PenjualanController extends Controller
             ->with('success', 'Pembayaran berhasil ditambahkan.');
     }
 
+    public function storeDiskon(Request $request, Penjualan $object): RedirectResponse
+    {
+        $validated = $request->validate([
+            'diskon_id' => ['nullable', 'integer'],
+        ]);
+
+        app(DiskonPenerapanService::class)->terapkan(
+            $object,
+            isset($validated['diskon_id']) ? (int) $validated['diskon_id'] : null
+        );
+
+        return redirect()
+            ->route('penjualans.show', $object)
+            ->with('success', 'Diskon order berhasil diperbarui.');
+    }
+
     public function create()
     {
         $structure = (new Penjualan)->structure();
@@ -283,7 +320,13 @@ class PenjualanController extends Controller
             ];
         }
 
-        return view('penjualans.create', array_merge($structure, ['layanan_options' => $layanan_options, 'layanan_data' => $layanan_data]));
+        $diskons = Diskon::query()->aktif()->orderBy('name')->get();
+
+        return view('penjualans.create', array_merge($structure, [
+            'layanan_options' => $layanan_options,
+            'layanan_data' => $layanan_data,
+            'diskons' => $diskons,
+        ]));
     }
 
     public function store(Request $request)
@@ -297,6 +340,7 @@ class PenjualanController extends Controller
             'details' => ['required', 'array', 'min:1'],
             'pembayaran_pertama' => ['nullable', 'numeric', 'min:0'],
             'metode_pembayaran' => ['nullable', Rule::requiredIf(fn () => (float) $request->pembayaran_pertama > 0), 'in:'.implode(',', array_keys(PenjualanPembayaran::METODE))],
+            'diskon_id' => ['nullable', 'integer'],
 
         ]);
 
@@ -306,13 +350,28 @@ class PenjualanController extends Controller
 
             // Simpan data pembelian
             $penjualan = Penjualan::create(
-                collect($validatedData)->except('details')->toArray()
+                collect($validatedData)->except(['details', 'diskon_id', 'pembayaran_pertama', 'metode_pembayaran'])->toArray()
             );
 
             // Simpan semua detail pembelian
             $penjualan->details()->createMany(
                 $validatedData['details']
             );
+
+            $penjualan = $penjualan->fresh(['details.layanan', 'penjualanPembayarans']);
+
+            app(DiskonPenerapanService::class)->terapkan(
+                $penjualan,
+                isset($validatedData['diskon_id']) ? (int) $validatedData['diskon_id'] : null
+            );
+
+            $penjualan->refresh()->load(['details.layanan', 'penjualanPembayarans']);
+
+            if ($request->filled('pembayaran_pertama') && (float) $request->pembayaran_pertama > $penjualan->totalKekurangan()) {
+                throw ValidationException::withMessages([
+                    'pembayaran_pertama' => 'Pembayaran pertama tidak boleh melebihi total setelah diskon.',
+                ]);
+            }
 
             // jika status sudah completed
             if ($penjualan->status === 'completed') {
@@ -405,6 +464,10 @@ class PenjualanController extends Controller
             // Simpan semua detail pembelian
             $object->details()->createMany(
                 $validatedData['details']
+            );
+
+            app(DiskonPenerapanService::class)->hitungUlang(
+                $object->fresh(['details.layanan', 'penjualanPembayarans'])
             );
 
             $object->tasks()->update([

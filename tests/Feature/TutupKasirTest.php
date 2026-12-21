@@ -11,8 +11,11 @@ use App\Models\Penjualan\Penjualan;
 use App\Models\Penjualan\PenjualanDetail;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Task;
+use App\Models\Terapis;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class TutupKasirTest extends TestCase
@@ -118,6 +121,11 @@ class TutupKasirTest extends TestCase
             ->assertSee('Rp 110.000')
             ->assertSee('Rp 250.000')
             ->assertSee('Salin untuk WA')
+            ->assertSee('Rekap + detail lengkap')
+            ->assertSee('No HP')
+            ->assertSee('08111111111')
+            ->assertSee('Refleksi 90')
+            ->assertSee('Belum ada terapis')
             ->assertDontSee('Pilih cabang');
 
         $this->actingAs($kasir)
@@ -125,7 +133,93 @@ class TutupKasirTest extends TestCase
             ->get(route('tutup-kasir.cetak'))
             ->assertOk()
             ->assertSee('Kas Tunai')
-            ->assertSee('Rp 250.000');
+            ->assertSee('Rp 250.000')
+            ->assertDontSee('No HP');
+    }
+
+    public function test_print_pdf_and_excel_support_recap_modes(): void
+    {
+        [$kasir, $cabang] = $this->makeKasir();
+        $penjualan = $this->makeOrder($kasir, $cabang, 110000);
+        $terapis = Terapis::create([
+            'cabang_id' => $cabang->id,
+            'name' => 'Siti Aminah',
+            'nik' => '3374010101010001',
+            'alamat' => 'Jl. Terapis',
+            'status' => 'active',
+        ]);
+        $task = Task::create([
+            'title' => 'Refleksi',
+            'penjualan_id' => $penjualan->id,
+            'cabang_id' => $cabang->id,
+            'start_at' => now(),
+            'end_at' => now()->addHour(),
+        ]);
+        $task->terapis()->attach($terapis->id);
+
+        $this->actingAs($kasir);
+        $penjualan->penjualanPembayarans()->create(['nominal' => 50000, 'metode' => 'cash']);
+
+        $query = ['tanggal' => now()->toDateString()];
+
+        $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.index'))
+            ->assertOk()
+            ->assertSee('Siti Aminah')
+            ->assertSee('08111111111')
+            ->assertSee('Refleksi 90');
+
+        $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.cetak', $query + ['mode' => 'rekap']))
+            ->assertOk()
+            ->assertSee('Total Pendapatan')
+            ->assertDontSee($penjualan->no_invoice)
+            ->assertDontSee('Siti Aminah');
+
+        $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.cetak', $query + ['mode' => 'simple']))
+            ->assertOk()
+            ->assertSee($penjualan->no_invoice)
+            ->assertDontSee('Siti Aminah');
+
+        $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.cetak', $query + ['mode' => 'lengkap']))
+            ->assertOk()
+            ->assertSee('No HP')
+            ->assertSee('08111111111')
+            ->assertSee('Refleksi 90')
+            ->assertSee('Siti Aminah');
+
+        $pdf = $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.pdf', $query + ['mode' => 'lengkap']));
+
+        $pdf->assertOk();
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        $excel = $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.excel', $query + ['mode' => 'lengkap']));
+
+        $excel->assertOk();
+        $sheet = IOFactory::load($excel->getFile()->getPathname())->getActiveSheet()->toArray();
+        $flat = collect($sheet)->flatten()->filter()->implode(' ');
+        $this->assertStringContainsString('Siti Aminah', $flat);
+        $this->assertStringContainsString('08111111111', $flat);
+        $this->assertStringContainsString('Refleksi 90', $flat);
+        $this->assertEquals(0, $sheet[5][1]);
+
+        $excelRekap = $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabang->id])
+            ->get(route('tutup-kasir.excel', $query + ['mode' => 'rekap']));
+        $rekapSheet = IOFactory::load($excelRekap->getFile()->getPathname())->getActiveSheet()->toArray();
+        $rekapFlat = collect($rekapSheet)->flatten()->filter()->implode(' ');
+        $this->assertStringContainsString('Kas Tunai', $rekapFlat);
+        $this->assertStringNotContainsString('Siti Aminah', $rekapFlat);
     }
 
     public function test_owner_must_select_branch_and_sees_only_that_branch(): void

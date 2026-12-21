@@ -77,11 +77,34 @@
                     <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-100">{{ $ringkasan['cabang']->name }}</h2>
                     <p class="text-sm text-gray-500">{{ \Carbon\Carbon::parse($ringkasan['tanggal'])->format('d F Y') }}</p>
                 </div>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex w-full flex-col gap-3">
                     <button type="button" id="salinRekap" class="rounded-lg bg-gray-700 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800">Salin untuk WA</button>
-                    <a href="{{ route('tutup-kasir.cetak', array_filter(['tanggal' => $selectedDate, 'cabang' => $bisaPilihCabang ? $selectedCabangId : null])) }}"
-                        target="_blank"
-                        class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">Cetak</a>
+                    @php
+                        $laporanQuery = array_filter([
+                            'tanggal' => $selectedDate,
+                            'cabang' => $bisaPilihCabang ? $selectedCabangId : null,
+                        ]);
+                    @endphp
+                    <div class="flex flex-col gap-2 text-sm">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-medium text-gray-600 dark:text-gray-300">Cetak</span>
+                            <a href="{{ route('tutup-kasir.cetak', $laporanQuery + ['mode' => 'rekap']) }}" target="_blank" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Rekap</a>
+                            <a href="{{ route('tutup-kasir.cetak', $laporanQuery + ['mode' => 'simple']) }}" target="_blank" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Rekap + detail</a>
+                            <a href="{{ route('tutup-kasir.cetak', $laporanQuery + ['mode' => 'lengkap']) }}" target="_blank" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-700">Rekap + detail lengkap</a>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-medium text-gray-600 dark:text-gray-300">PDF</span>
+                            <a href="{{ route('tutup-kasir.pdf', $laporanQuery + ['mode' => 'rekap']) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100">Rekap</a>
+                            <a href="{{ route('tutup-kasir.pdf', $laporanQuery + ['mode' => 'simple']) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100">Rekap + detail</a>
+                            <a href="{{ route('tutup-kasir.pdf', $laporanQuery + ['mode' => 'lengkap']) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100">Rekap + detail lengkap</a>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-medium text-gray-600 dark:text-gray-300">Excel</span>
+                            <a href="{{ route('tutup-kasir.excel', $laporanQuery + ['mode' => 'rekap']) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100">Rekap</a>
+                            <a href="{{ route('tutup-kasir.excel', $laporanQuery + ['mode' => 'simple']) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100">Rekap + detail</a>
+                            <a href="{{ route('tutup-kasir.excel', $laporanQuery + ['mode' => 'lengkap']) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-100">Rekap + detail lengkap</a>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -111,6 +134,9 @@
                             <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Jam</th>
                             <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Order</th>
                             <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Pelanggan</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">No HP</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Layanan</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Terapis</th>
                             <th class="px-4 py-3 text-left text-xs font-medium uppercase text-gray-500">Metode</th>
                             <th class="px-4 py-3 text-right text-xs font-medium uppercase text-gray-500">Jumlah</th>
                         </tr>
@@ -121,12 +147,15 @@
                             <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $pembayaran->created_at->format('H:i') }}</td>
                             <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $pembayaran->penjualan?->no_invoice }}</td>
                             <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $pembayaran->penjualan?->pelanggan?->name ?? '-' }}</td>
+                            <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $tutupKasir->telepon($pembayaran) }}</td>
+                            <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $tutupKasir->layanan($pembayaran) }}</td>
+                            <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $tutupKasir->terapis($pembayaran) }}</td>
                             <td class="px-4 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $metodeOptions[$pembayaran->metode] ?? 'Cash' }}</td>
                             <td class="px-4 py-3 text-right text-sm text-gray-800 dark:text-gray-100">Rp {{ number_format($pembayaran->nominal, 0, ',', '.') }}</td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-4 text-sm text-gray-500">Belum ada pembayaran.</td>
+                            <td colspan="8" class="px-4 py-4 text-sm text-gray-500">Belum ada pembayaran.</td>
                         </tr>
                         @endforelse
                     </tbody>

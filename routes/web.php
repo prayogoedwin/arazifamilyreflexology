@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CabangController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DiskonController;
 use App\Http\Controllers\Layanan\LayananController;
 use App\Http\Controllers\Layanan\LayananKategoriController;
 use App\Http\Controllers\MaintenanceController;
@@ -38,6 +39,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('tutup-kasir', [TutupKasirController::class, 'index'])->name('tutup-kasir.index')->middleware('permission:view-tutup-kasir');
     Route::post('tutup-kasir/modal', [TutupKasirController::class, 'simpanModal'])->name('tutup-kasir.modal')->middleware('permission:edit-tutup-kasir');
     Route::get('tutup-kasir/cetak', [TutupKasirController::class, 'cetak'])->name('tutup-kasir.cetak')->middleware('permission:view-tutup-kasir');
+    Route::get('tutup-kasir/pdf', [TutupKasirController::class, 'pdf'])->name('tutup-kasir.pdf')->middleware('permission:view-tutup-kasir');
+    Route::get('tutup-kasir/excel', [TutupKasirController::class, 'excel'])->name('tutup-kasir.excel')->middleware('permission:view-tutup-kasir');
 
     // maintenance routes
     Route::get('maintenances', [MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');
@@ -173,6 +176,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('penjualans/{object}/cetak', [PenjualanController::class, 'cetak'])->name('penjualans.cetak')->middleware('permission:show-penjualans');
     Route::get('penjualans/{object}/edit', [PenjualanController::class, 'edit'])->name('penjualans.edit')->middleware('permission:edit-penjualans');
     Route::post('penjualans/{object}/storePembayaran', [PenjualanController::class, 'storePembayaran'])->name('penjualans.storePembayaran')->middleware('permission:edit-penjualans');
+    Route::post('penjualans/{object}/diskon', [PenjualanController::class, 'storeDiskon'])->name('penjualans.storeDiskon')->middleware('permission:edit-penjualans');
+
+    Route::get('diskons', [DiskonController::class, 'index'])->name('diskons.index')->middleware('permission:view-diskons');
+    Route::get('diskons/create', [DiskonController::class, 'create'])->name('diskons.create')->middleware('permission:create-diskons');
+    Route::post('diskons', [DiskonController::class, 'store'])->name('diskons.store')->middleware('permission:create-diskons');
+    Route::get('diskons/{diskon}/edit', [DiskonController::class, 'edit'])->name('diskons.edit')->middleware('permission:edit-diskons');
+    Route::put('diskons/{diskon}', [DiskonController::class, 'update'])->name('diskons.update')->middleware('permission:edit-diskons');
+    Route::delete('diskons/{diskon}', [DiskonController::class, 'destroy'])->name('diskons.destroy')->middleware('permission:delete-diskons');
     Route::put('penjualans/{object}', [PenjualanController::class, 'update'])->name('penjualans.update')->middleware('permission:edit-penjualans');
     Route::delete('penjualans/{object}', [PenjualanController::class, 'destroy'])->name('penjualans.destroy')->middleware('permission:delete-penjualans');
 

@@ -359,10 +359,36 @@
                             <tfoot class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
                                     <td colspan="2" class="p-3 text-right font-semibold">
-                                        Grand Total
+                                        Subtotal
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
                                         <span x-text="formatNumber(grandTotal)"></span>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                                @if((float) $data->diskon_nominal > 0)
+                                <tr>
+                                    <td colspan="2" class="p-3 text-right font-semibold">
+                                        Diskon {{ $data->labelDiskon() }}
+                                    </td>
+                                    <td class="p-3 font-bold text-blue-600">
+                                        - Rp {{ number_format($data->diskon_nominal, 0, ',', '.') }}
+                                    </td>
+                                    <td></td>
+                                </tr>
+                                @endif
+                                <tr>
+                                    <td colspan="2" class="p-3 text-right font-semibold">
+                                        Total
+                                    </td>
+                                    <td class="p-3 font-bold text-blue-600">
+                                        @if($data->diskon_tipe === 'persen')
+                                        <span x-text="formatNumber(Math.max(grandTotal - Math.min(Math.round(grandTotal * {{ (float) $data->diskon_nilai }} / 100), grandTotal), 0))"></span>
+                                        @elseif($data->diskon_tipe === 'nominal')
+                                        <span x-text="formatNumber(Math.max(grandTotal - Math.min({{ (float) $data->diskon_nilai }}, grandTotal), 0))"></span>
+                                        @else
+                                        <span x-text="formatNumber(grandTotal)"></span>
+                                        @endif
                                     </td>
                                     <td></td>
                                 </tr>

@@ -2,14 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\TransaksiHarianExport;
 use App\Models\Cabang;
 use App\Models\ModalHarian;
 use App\Models\Penjualan\PenjualanPembayaran;
 use App\Services\TutupKasirService;
 use App\Support\CabangScope;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TutupKasirController extends Controller
 {
@@ -68,6 +74,49 @@ class TutupKasirController extends Controller
 
     public function cetak(Request $request): View|RedirectResponse
     {
+        $context = $this->laporanContext($request);
+
+        if ($context instanceof RedirectResponse) {
+            return $context;
+        }
+
+        return view('tutup-kasir.cetak', $context);
+    }
+
+    public function pdf(Request $request): Response|RedirectResponse
+    {
+        $context = $this->laporanContext($request);
+
+        if ($context instanceof RedirectResponse) {
+            return $context;
+        }
+
+        $pdf = Pdf::loadView('tutup-kasir.cetak', $context + ['untukPdf' => true])
+            ->setPaper('a4', $context['mode'] === TutupKasirService::MODE_LENGKAP ? 'landscape' : 'portrait');
+
+        return $pdf->download($this->tutupKasir->namaBerkas($context['ringkasan'], $context['mode'], 'pdf'));
+    }
+
+    public function excel(Request $request): BinaryFileResponse|RedirectResponse
+    {
+        $context = $this->laporanContext($request);
+
+        if ($context instanceof RedirectResponse) {
+            return $context;
+        }
+
+        return Excel::download(
+            new TransaksiHarianExport($context['ringkasan'], $context['mode'], $this->tutupKasir),
+            $this->tutupKasir->namaBerkas($context['ringkasan'], $context['mode'], 'xlsx')
+        );
+    }
+
+    private function laporanContext(Request $request): array|RedirectResponse
+    {
+        $request->validate([
+            'mode' => ['nullable', Rule::in(TutupKasirService::modes())],
+        ]);
+
         $context = $this->resolveContext($request);
 
         if ($context instanceof RedirectResponse) {
@@ -78,7 +127,10 @@ class TutupKasirController extends Controller
             return redirect()->route('tutup-kasir.index', $request->query());
         }
 
-        return view('tutup-kasir.cetak', $context);
+        $context['mode'] = $request->input('mode', TutupKasirService::MODE_SIMPLE);
+        $context['untukPdf'] = false;
+
+        return $context;
     }
 
     private function resolveContext(Request $request): array|RedirectResponse
@@ -108,6 +160,7 @@ class TutupKasirController extends Controller
             'ringkasan' => $ringkasan,
             'teksRingkasan' => $ringkasan ? $this->tutupKasir->teksRingkasan($ringkasan) : '',
             'metodeOptions' => PenjualanPembayaran::METODE,
+            'tutupKasir' => $this->tutupKasir,
         ];
     }
 

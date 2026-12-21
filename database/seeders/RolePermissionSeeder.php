@@ -115,6 +115,13 @@ class RolePermissionSeeder extends Seeder
             // tutup kasir permissions
             'view-tutup-kasir',
             'edit-tutup-kasir',
+
+            // diskon permissions
+            'view-diskons',
+            'show-diskons',
+            'create-diskons',
+            'edit-diskons',
+            'delete-diskons',
         ];
 
         foreach ($permissions as $permissionName) {
