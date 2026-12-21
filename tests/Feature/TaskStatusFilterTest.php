@@ -62,6 +62,28 @@ class TaskStatusFilterTest extends TestCase
         $this->assertStringContainsString(route('penjualans.show', $progress).'#pembayaran', $progressRow['status_bayar']);
     }
 
+    public function test_task_table_shows_order_keterangan_for_every_task_of_the_same_order(): void
+    {
+        [$user, $cabang] = $this->makeViewer();
+        $this->actingAs($user);
+
+        $order = $this->makeOrder($user, $cabang, 'booking', 70000);
+        $order->update(['keterangan' => 'Minta ruang lantai 2']);
+
+        $first = $this->makeTask($user, $cabang, $order, 'Task ruang 1');
+        $second = $this->makeTask($user, $cabang, $order, 'Task ruang 2');
+        $first->update(['keterangan' => 'Task untuk Order #'.$order->no_invoice]);
+        $second->update(['keterangan' => 'Task untuk Order #'.$order->no_invoice]);
+
+        $rows = collect($this->getJson(route('tasks.indexTable'), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->assertOk()->json('data'));
+
+        $this->assertSame('Minta ruang lantai 2', $rows->firstWhere('id', $first->id)['keterangan']);
+        $this->assertSame('Minta ruang lantai 2', $rows->firstWhere('id', $second->id)['keterangan']);
+        $this->assertStringNotContainsString('Task untuk Order', $rows->firstWhere('id', $first->id)['keterangan']);
+    }
+
     public function test_order_show_page_has_payment_section_anchor(): void
     {
         [$user, $cabang] = $this->makeViewer();

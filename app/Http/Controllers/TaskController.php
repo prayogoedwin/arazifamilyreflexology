@@ -215,6 +215,16 @@ class TaskController extends Controller
                 ->addColumn('status_bayar', function ($row) {
                     return $this->pembayaranBadge($row);
                 })
+                ->editColumn('keterangan', function ($row) {
+                    $keterangan = trim((string) ($row->penjualan?->keterangan ?? ''));
+
+                    return $keterangan !== '' ? $keterangan : '-';
+                })
+                ->filterColumn('keterangan', function ($query, $keyword) {
+                    $query->whereHas('penjualan', function ($penjualan) use ($keyword) {
+                        $penjualan->where('keterangan', 'like', '%'.$keyword.'%');
+                    });
+                })
                 ->addColumn('ruang_status', function ($row) {
                     return view('tasks.assignment-status', [
                         'rooms' => (int) $row->ruangs_count,
