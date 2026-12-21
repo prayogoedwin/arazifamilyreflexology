@@ -130,6 +130,8 @@ class TaskAssignmentTest extends TestCase
             ->assertOk()
             ->assertSee('Ruang')
             ->assertSee('Terapis')
+            ->assertSee('Status')
+            ->assertSee('Pembayaran')
             ->assertSee("[0, 'desc']", false);
 
         $response = $this->getJson(route('tasks.indexTable'), [

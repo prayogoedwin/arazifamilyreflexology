@@ -7,6 +7,7 @@ use App\Models\Diskon;
 use App\Models\Layanan\Layanan;
 use App\Models\Pelanggan\Pelanggan;
 use App\Models\Task;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -318,6 +319,47 @@ class Penjualan extends Model
         } else {
             return 'Belum Dibayar';
         }
+    }
+
+    public function labelStatus(): string
+    {
+        return match ($this->status) {
+            'booking' => 'Booking',
+            'in_progress' => 'In Progress',
+            'completed' => 'Completed',
+            'cancelled' => 'Cancelled',
+            default => $this->status ?: '-',
+        };
+    }
+
+    public function sudahLunas(): bool
+    {
+        return $this->statusPembayaran() === 'Lunas';
+    }
+
+    public function labelLunas(): string
+    {
+        return $this->sudahLunas() ? 'Lunas' : 'Belum Lunas';
+    }
+
+    public function scopePembayaranLunas(Builder $query): Builder
+    {
+        return $query->whereRaw($this->paidAmountSql().' >= '.$this->billAmountSql());
+    }
+
+    public function scopePembayaranBelumLunas(Builder $query): Builder
+    {
+        return $query->whereRaw($this->paidAmountSql().' < '.$this->billAmountSql());
+    }
+
+    private function paidAmountSql(): string
+    {
+        return '(select coalesce(sum(penjualan_pembayarans.nominal), 0) from penjualan_pembayarans where penjualan_pembayarans.penjualan_id = penjualans.id and penjualan_pembayarans.deleted_at is null)';
+    }
+
+    private function billAmountSql(): string
+    {
+        return '((select coalesce(sum(layanans.harga), 0) from penjualan_details inner join layanans on layanans.id = penjualan_details.layanan_id and layanans.deleted_at is null where penjualan_details.penjualan_id = penjualans.id and penjualan_details.deleted_at is null) - coalesce(penjualans.diskon_nominal, 0))';
     }
 
     public function totalKekurangan()

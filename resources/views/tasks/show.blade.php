@@ -59,6 +59,14 @@
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tanggal Order</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->created_at->format('d F Y') }}</div>
                         </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</label>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->labelStatus() }}</div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Pembayaran</label>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->labelLunas() }}</div>
+                        </div>
 
 
 

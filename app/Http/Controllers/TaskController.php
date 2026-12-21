@@ -177,19 +177,43 @@ class TaskController extends Controller
     {
         $structure = (new Task)->structure();
 
-        return view('dynamiccrud.index', $structure);
+        return view('tasks.index', $structure);
     }
 
     public function indexTable(Request $request)
     {
         if (request()->ajax()) {
 
-            $objects = $this->visibleTasks()->withCount(['ruangs', 'terapis'])->orderByDesc('id');
+            $objects = $this->visibleTasks()
+                ->with([
+                    'penjualan.details.layanan',
+                    'penjualan.penjualanPembayarans',
+                ])
+                ->withCount(['ruangs', 'terapis'])
+                ->orderByDesc('id');
+
+            $status = $request->input('status');
+            if (in_array($status, ['booking', 'in_progress', 'completed', 'cancelled'], true)) {
+                $objects->whereHas('penjualan', fn ($penjualan) => $penjualan->where('status', $status));
+            }
+
+            $pembayaran = $request->input('pembayaran');
+            if ($pembayaran === 'lunas') {
+                $objects->whereHas('penjualan', fn ($penjualan) => $penjualan->pembayaranLunas());
+            } elseif ($pembayaran === 'belum_lunas') {
+                $objects->whereHas('penjualan', fn ($penjualan) => $penjualan->pembayaranBelumLunas());
+            }
 
             return DataTables::of($objects)
                 ->addIndexColumn()
                 ->addColumn('foreign_id', function ($row) {
                     return $row->foreign ? $row->foreign->name : '';
+                })
+                ->addColumn('status_order', function ($row) {
+                    return $this->statusBadge($row);
+                })
+                ->addColumn('status_bayar', function ($row) {
+                    return $this->pembayaranBadge($row);
                 })
                 ->addColumn('ruang_status', function ($row) {
                     return view('tasks.assignment-status', [
@@ -235,7 +259,7 @@ class TaskController extends Controller
                 ->editColumn('end_at', function ($row) {
                     return $row->end_at ? $row->end_at->format('Y-m-d H:i') : '';
                 })
-                ->rawColumns(['actions', 'ruang_status', 'terapis_status'])
+                ->rawColumns(['actions', 'ruang_status', 'terapis_status', 'status_order', 'status_bayar'])
                 ->make(true);
         }
     }
@@ -243,6 +267,7 @@ class TaskController extends Controller
     public function show(Task $object)
     {
         $this->assertTaskVisible($object);
+        $object->load(['penjualan.details.layanan', 'penjualan.penjualanPembayarans', 'penjualan.pelanggan']);
         $structure = $object->structure();
         $data = $object;
 
@@ -390,6 +415,39 @@ class TaskController extends Controller
             ->pluck('cabangs.id')
             ->map(fn ($id) => (int) $id)
             ->all();
+    }
+
+    private function statusBadge(Task $task): string
+    {
+        if (! $task->penjualan) {
+            return '-';
+        }
+
+        $label = e($task->penjualan->labelStatus());
+        $class = match ($task->penjualan->status) {
+            'booking' => 'bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-300',
+            'in_progress' => 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/50 dark:text-yellow-300',
+            'completed' => 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300',
+            'cancelled' => 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+            default => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
+        };
+
+        return '<span class="inline-flex whitespace-nowrap px-3 py-1 text-xs font-bold rounded-full '.$class.'">'.$label.'</span>';
+    }
+
+    private function pembayaranBadge(Task $task): string
+    {
+        if (! $task->penjualan) {
+            return '-';
+        }
+
+        $lunas = $task->penjualan->sudahLunas();
+        $label = e($task->penjualan->labelLunas());
+        $class = $lunas
+            ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300'
+            : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300';
+
+        return '<span class="inline-flex whitespace-nowrap px-3 py-1 text-xs font-bold rounded-full '.$class.'">'.$label.'</span>';
     }
 
     private function formatRentang(Carbon $start, Carbon $end): string
