@@ -7,29 +7,31 @@
 
 @if ($kind === 'ruang')
     @if ($roomsReady)
-        <span class="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-200">
-            {{ $rooms }} ruang
+        <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-green-100 px-2 text-xs font-semibold text-green-800 dark:bg-green-900 dark:text-green-200" title="{{ $rooms }} ruang" aria-label="{{ $rooms }} ruang">
+            {{ $rooms }}
         </span>
     @else
-        <span class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900 dark:text-red-200">
-            Belum ada ruang
+        <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200" title="Belum ada ruang" aria-label="Belum ada ruang">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
         </span>
     @endif
+@elseif (! $roomsReady || $therapists === 0)
+    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200" title="{{ $roomsReady ? 'Belum ada terapis' : 'Menunggu ruang' }}" aria-label="{{ $roomsReady ? 'Belum ada terapis' : 'Menunggu ruang' }}">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+    </span>
+@elseif ($therapistsReady)
+    <span class="inline-flex h-7 items-center gap-1 rounded-full bg-green-100 px-2 text-xs font-semibold text-green-800 dark:bg-green-900 dark:text-green-200" title="{{ $therapists }} terapis, tiap ruang sudah ada terapis" aria-label="{{ $therapists }} terapis, tiap ruang sudah ada terapis">
+        {{ $therapists }}
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+        </svg>
+    </span>
 @else
-    <div class="flex flex-col gap-1">
-        <span class="text-sm text-gray-800 dark:text-gray-100">{{ $therapists }} terapis</span>
-        @if (! $roomsReady)
-            <span class="inline-flex w-fit items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-700 dark:text-gray-200">
-                Menunggu ruang
-            </span>
-        @elseif ($therapistsReady)
-            <span class="inline-flex w-fit items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-200">
-                Tiap ruang sudah ada terapis
-            </span>
-        @else
-            <span class="inline-flex w-fit items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900 dark:text-amber-200">
-                {{ $therapists }}/{{ $rooms }} ruang ada terapis
-            </span>
-        @endif
-    </div>
+    <span class="inline-flex h-7 items-center rounded-full bg-amber-100 px-2 text-xs font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200" title="{{ $therapists }}/{{ $rooms }} ruang ada terapis" aria-label="{{ $therapists }}/{{ $rooms }} ruang ada terapis">
+        {{ $therapists }}/{{ $rooms }}
+    </span>
 @endif

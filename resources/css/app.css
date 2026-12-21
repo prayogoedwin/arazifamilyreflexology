@@ -4,6 +4,10 @@
     display: none !important;
 }
 
+html {
+    --arazi-build: 202612211833;
+}
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';

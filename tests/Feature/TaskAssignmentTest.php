@@ -138,10 +138,22 @@ class TaskAssignmentTest extends TestCase
 
         $rows = collect($response->json('data'));
         $this->assertSame($newer->id, $rows->first()['id']);
-        $this->assertStringContainsString('1 ruang', $rows->firstWhere('id', $newer->id)['ruang_status']);
-        $this->assertStringContainsString('Tiap ruang sudah ada terapis', $rows->firstWhere('id', $newer->id)['terapis_status']);
-        $this->assertStringContainsString('Belum ada ruang', $rows->firstWhere('id', $older->id)['ruang_status']);
-        $this->assertStringContainsString('Menunggu ruang', $rows->firstWhere('id', $older->id)['terapis_status']);
+        $readyRoom = $rows->firstWhere('id', $newer->id)['ruang_status'];
+        $readyTherapist = $rows->firstWhere('id', $newer->id)['terapis_status'];
+        $missingRoom = $rows->firstWhere('id', $older->id)['ruang_status'];
+        $missingTherapist = $rows->firstWhere('id', $older->id)['terapis_status'];
+
+        $this->assertStringContainsString('aria-label="1 ruang"', $readyRoom);
+        $this->assertSame('1', trim(strip_tags($readyRoom)));
+        $this->assertStringNotContainsString('1 ruang', strip_tags($readyRoom));
+        $this->assertStringContainsString('aria-label="1 terapis, tiap ruang sudah ada terapis"', $readyTherapist);
+        $this->assertStringNotContainsString('Tiap ruang sudah ada terapis', strip_tags($readyTherapist));
+        $this->assertStringContainsString('aria-label="Belum ada ruang"', $missingRoom);
+        $this->assertStringNotContainsString('Belum ada ruang', strip_tags($missingRoom));
+        $this->assertStringContainsString('aria-label="Menunggu ruang"', $missingTherapist);
+        $this->assertStringNotContainsString('Menunggu ruang', strip_tags($missingTherapist));
+        $this->assertStringContainsString('M6 18L18 6M6 6l12 12', $missingRoom);
+        $this->assertStringContainsString('M6 18L18 6M6 6l12 12', $missingTherapist);
     }
 
     private function makeEditor(): array
