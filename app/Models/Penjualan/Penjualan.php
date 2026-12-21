@@ -137,7 +137,7 @@ class Penjualan extends Model
                     'type' => 'custom_pelanggan',
                     'validation' => 'nullable|exists:pelanggans,id',
                     'label' => 'Pelanggan',
-                    'options' => Pelanggan::all()->pluck('name', 'id')->toArray(),
+                    'options' => Pelanggan::optionsForSelect(),
                     'required' => false,
                     'inTable' => true,
                     'inCreateForm' => true,

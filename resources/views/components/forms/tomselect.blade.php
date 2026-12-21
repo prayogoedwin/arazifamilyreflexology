@@ -52,6 +52,12 @@ $selected = is_array($selected) ? $selected : [];
     .ts-wrapper .ts-control input {
         color: inherit;
         font-size: 0.875rem;
+        min-width: 8rem;
+    }
+
+    .ts-wrapper.single .ts-control .item:empty,
+    .ts-wrapper.single .ts-control .item:has(:empty) {
+        display: none;
     }
 
     /* Placeholder */
@@ -93,14 +99,22 @@ $selected = is_array($selected) ? $selected : [];
         background-color: #e5e7eb;
         cursor: not-allowed;
     }
-    .ts-control, .ts-wrapper.single.input-active .ts-control {
+
+    .ts-wrapper.single.input-active .ts-control,
+    .ts-wrapper.focus .ts-control {
         border-color: #3b82f6;
-        background-color: #374151;
+        background-color: #f9fafb;
         box-shadow: 0 0 0 2px #3b82f6;
     }
 
+    .ts-dropdown {
+        z-index: 80;
+    }
+
     /* Dark mode */
-    .dark .ts-wrapper .ts-control {
+    .dark .ts-wrapper .ts-control,
+    .dark .ts-wrapper.single.input-active .ts-control,
+    .dark .ts-wrapper.focus .ts-control {
         color: #d1d5db;
         background-color: #374151;
         border-color: #4b5563;
@@ -173,7 +187,7 @@ $selected = is_array($selected) ? $selected : [];
         ? in_array($value, $selected)
         : (string) $selected===(string) $value
         )>
-        {{ $optionLabel }}
+        {{ trim($optionLabel) }}
     </option>
     @endforeach
 </select>
@@ -187,6 +201,42 @@ $selected = is_array($selected) ? $selected : [];
                     placeholder: element.getAttribute('placeholder') || 'Pilih...',
                     plugins: element.multiple ? ['remove_button'] : [],
                     allowEmptyOption: true,
+                    maxOptions: null,
+                    dropdownParent: 'body',
+                    render: {
+                        option: function(data, escape) {
+                            if (!data.value) {
+                                return '';
+                            }
+
+                            return '<div>' + escape(data.text) + '</div>';
+                        },
+                        item: function(data, escape) {
+                            if (!data.value) {
+                                return '<div></div>';
+                            }
+
+                            return '<div>' + escape(data.text) + '</div>';
+                        },
+                    },
+                    score: function(search) {
+                        const defaultScore = this.getScoreFunction(search);
+                        const queryDigits = String(search || '').replace(/\D/g, '');
+
+                        return function(item) {
+                            const textScore = defaultScore(item);
+                            if (!queryDigits) {
+                                return textScore;
+                            }
+
+                            const itemDigits = String(item.text || '').replace(/\D/g, '');
+                            if (itemDigits.includes(queryDigits)) {
+                                return Math.max(textScore, 1);
+                            }
+
+                            return textScore;
+                        };
+                    },
                 });
             }
         });

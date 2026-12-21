@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Pelanggan extends Model
 {
     use SoftDeletes;
+
     protected $table = 'pelanggans';
+
     protected $fillable = [
         'user_id',
         'name',
@@ -21,13 +23,13 @@ class Pelanggan extends Model
         'kab_kota_id',
         'created_by',
         'updated_by',
-        'deleted_by'
+        'deleted_by',
     ];
 
     protected $casts = [
         'is_member' => 'boolean',
         'kab_kota_id' => 'integer',
-        'user_id' => 'integer'
+        'user_id' => 'integer',
     ];
 
     protected static function booted()
@@ -39,14 +41,11 @@ class Pelanggan extends Model
             }
         });
 
-
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
             }
         });
-        
-
 
         static::deleting(function ($model) {
             if (auth()->check()) {
@@ -145,16 +144,15 @@ class Pelanggan extends Model
                     'inEditForm' => false,
                     'inShowPage' => true,
                 ],
-                
-                
-            ]
+
+            ],
         ];
     }
 
-    //untuk keluaran api
+    // untuk keluaran api
     public function transformed()
     {
-        
+
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
@@ -163,7 +161,7 @@ class Pelanggan extends Model
             'kab_kota_id' => $this->kab_kota_id,
             'email' => $this->email,
             'no_telp' => $this->no_telp,
-            
+
         ];
     }
 
@@ -182,6 +180,25 @@ class Pelanggan extends Model
         return $this->hasMany(Penjualan::class, 'pelanggan_id');
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public static function optionsForSelect(): array
+    {
+        return static::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'no_telp'])
+            ->mapWithKeys(function (self $pelanggan) {
+                $label = $pelanggan->name;
+                if (filled($pelanggan->no_telp)) {
+                    $label .= ' - '.$pelanggan->no_telp;
+                }
+
+                return [$pelanggan->id => $label];
+            })
+            ->all();
+    }
+
     public function pelangganPoin()
     {
         return $this->hasMany(PelangganPoin::class, 'pelanggan_id');
@@ -189,7 +206,7 @@ class Pelanggan extends Model
 
     public function totalPoin()
     {
-        //hitung poin: poin masuk - poin keluar (total poin pelanggan)
+        // hitung poin: poin masuk - poin keluar (total poin pelanggan)
         return $this->pelangganPoin()->sum('poin');
     }
 
@@ -200,7 +217,7 @@ class Pelanggan extends Model
         $rules = [];
 
         foreach ($structure['columns'] as $column) {
-            if (!empty($column['validation'])) {
+            if (! empty($column['validation'])) {
                 $rules[$column['name']] = $column['validation'];
             }
         }

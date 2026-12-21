@@ -162,7 +162,8 @@
                             :name="$name"
                             :options="$column['options'] ?? []"
                             :currentvalue="old($name)"
-                            :required="$required" />
+                            :required="$required"
+                            placeholder="Cari nama atau nomor HP..." />
                     </div>
 
                     <a
