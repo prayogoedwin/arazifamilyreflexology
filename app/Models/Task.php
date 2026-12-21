@@ -2,17 +2,17 @@
 
 namespace App\Models;
 
-use App\Models\Cabang;
 use App\Models\Penjualan\Penjualan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Builder;
-
 
 class Task extends Model
 {
     use SoftDeletes;
+
     protected $table = 'tasks';
+
     protected $fillable = [
         'title',
         'penjualan_id',
@@ -39,15 +39,11 @@ class Task extends Model
             }
         });
 
-
-
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
             }
         });
-
-
 
         static::deleting(function ($model) {
             if (auth()->check()) {
@@ -88,7 +84,7 @@ class Task extends Model
                     'type' => 'select',
                     'validation' => 'nullable|exists:penjualans,id',
                     'label' => 'Penjualan',
-                    'options' => Penjualan::all()->pluck('no_invoice', 'id')->toArray(),
+                    'options' => [],
                     'required' => false,
                     'inTable' => false,
                     'inCreateForm' => false,
@@ -102,14 +98,13 @@ class Task extends Model
                     'type' => 'select',
                     'validation' => 'nullable|exists:cabangs,id',
                     'label' => 'Cabang',
-                    'options' => Cabang::all()->pluck('name', 'id')->toArray(),
+                    'options' => [],
                     'required' => false,
                     'inTable' => false,
                     'inCreateForm' => false,
                     'inEditForm' => false,
                     'inShowPage' => true,
                 ],
-
 
                 [
                     'name' => 'start_at',
@@ -164,11 +159,11 @@ class Task extends Model
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
-            ]
+            ],
         ];
     }
 
-    //untuk keluaran api
+    // untuk keluaran api
     public function transformed()
     {
 
@@ -203,13 +198,12 @@ class Task extends Model
         return $this->belongsTo(Penjualan::class, 'penjualan_id');
     }
 
-
     public function scopeOverlapping(Builder $query, $startAt, $endAt, ?int $exceptId = null): Builder
     {
         return $query
             ->where('start_at', '<', $endAt)
             ->where('end_at', '>', $startAt)
-            ->when($exceptId, fn($q) => $q->where('id', '!=', $exceptId));
+            ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId));
     }
 
     public function getValidationRules(): array
@@ -219,7 +213,7 @@ class Task extends Model
         $rules = [];
 
         foreach ($structure['columns'] as $column) {
-            if (!empty($column['validation'])) {
+            if (! empty($column['validation'])) {
                 $rules[$column['name']] = $column['validation'];
             }
         }

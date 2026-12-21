@@ -20,34 +20,11 @@
             %3Ctext x='50' y='50' text-anchor='middle' dy='0.35em' font-family='Arial, sans-serif' font-size='45' font-weight='bold' fill='white'%3E{{ $initials }}%3C/text%3E
         %3C/svg%3E">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Alpine.js CDN -->
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-
-    <!-- FontAwesome CDN for Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-
-    <!-- Custom Tailwind Config -->
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        sidebar: {
-                            DEFAULT: '#ffffff',
-                            foreground: '#1f2937'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <x-layouts.assets />
 
     <!-- Custom Styles -->
     <style>
+        [x-cloak] { display: none !important; }
         .sidebar-transition {
             transition: width 0.3s ease;
         }

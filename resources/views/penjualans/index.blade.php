@@ -26,7 +26,7 @@
             <form action="{{ route('penjualans.exit-cabang') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit" class="text-red-500 hover:text-red-700 ml-2" style="font-size: large;">
-                    <i class="fas fa-sign-out-alt"></i> Keluar
+                    Keluar
                 </button>
             </form>
             @endif

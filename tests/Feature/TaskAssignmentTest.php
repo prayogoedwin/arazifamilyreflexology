@@ -1,0 +1,174 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cabang;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\Ruang;
+use App\Models\Task;
+use App\Models\Terapis;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TaskAssignmentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_edit_page_marks_busy_room_and_therapist(): void
+    {
+        [$user, $cabang] = $this->makeEditor();
+        $this->actingAs($user);
+        $roomA = $this->makeRoom($user, $cabang, 'Ruang A');
+        $roomB = $this->makeRoom($user, $cabang, 'Ruang B');
+        $terapisA = $this->makeTerapis($user, $cabang, 'Sari');
+        $terapisB = $this->makeTerapis($user, $cabang, 'Dewi');
+
+        $busyTask = $this->makeTask($user, $cabang, '2026-12-21 18:00:00', '2026-12-21 19:00:00');
+        $busyTask->ruangs()->sync([$roomA->id]);
+        $busyTask->terapis()->sync([$terapisA->id]);
+
+        $task = $this->makeTask($user, $cabang, '2026-12-21 18:30:00', '2026-12-21 19:30:00');
+
+        $this->actingAs($user)
+            ->get(route('tasks.edit', $task))
+            ->assertOk()
+            ->assertSee('Ruang A')
+            ->assertSee('Sari');
+
+        $this->actingAs($user)
+            ->getJson(route('tasks.availability', [
+                'object' => $task->id,
+                'start_at' => '2026-12-21 18:30:00',
+                'end_at' => '2026-12-21 19:30:00',
+                'room_count' => 1,
+            ]))
+            ->assertOk()
+            ->assertJsonFragment(['id' => $roomA->id, 'busy' => true])
+            ->assertJsonFragment(['id' => $roomB->id, 'busy' => false])
+            ->assertJsonFragment(['id' => $terapisA->id, 'busy' => true])
+            ->assertJsonFragment(['id' => $terapisB->id, 'busy' => false]);
+    }
+
+    public function test_update_rejects_busy_room_and_therapist(): void
+    {
+        [$user, $cabang] = $this->makeEditor();
+        $this->actingAs($user);
+        $room = $this->makeRoom($user, $cabang, 'Ruang A');
+        $terapis = $this->makeTerapis($user, $cabang, 'Sari');
+
+        $busyTask = $this->makeTask($user, $cabang, '2026-12-21 18:00:00', '2026-12-21 19:00:00');
+        $busyTask->ruangs()->sync([$room->id]);
+        $busyTask->terapis()->sync([$terapis->id]);
+
+        $task = $this->makeTask($user, $cabang, '2026-12-21 18:30:00', '2026-12-21 19:30:00');
+
+        $this->actingAs($user)
+            ->from(route('tasks.edit', $task))
+            ->put(route('tasks.update', $task), [
+                'title' => $task->title,
+                'keterangan' => $task->keterangan,
+                'start_at' => '2026-12-21 18:30:00',
+                'end_at' => '2026-12-21 19:30:00',
+                'ruangs' => [['id' => $room->id]],
+                'terapis' => [['id' => $terapis->id]],
+            ])
+            ->assertRedirect(route('tasks.edit', $task))
+            ->assertSessionHasErrors(['ruangs']);
+    }
+
+    public function test_rotation_picks_therapist_with_fewest_assignments_today(): void
+    {
+        [$user, $cabang] = $this->makeEditor();
+        $this->actingAs($user);
+        $room = $this->makeRoom($user, $cabang, 'Ruang A');
+        $busyLater = $this->makeTerapis($user, $cabang, 'Sari');
+        $light = $this->makeTerapis($user, $cabang, 'Dewi');
+        $heavy = $this->makeTerapis($user, $cabang, 'Rina');
+
+        $morning = $this->makeTask($user, $cabang, '2026-12-21 09:00:00', '2026-12-21 10:00:00');
+        $morning->terapis()->sync([$heavy->id]);
+
+        $noon = $this->makeTask($user, $cabang, '2026-12-21 11:00:00', '2026-12-21 12:00:00');
+        $noon->terapis()->sync([$heavy->id]);
+
+        $overlap = $this->makeTask($user, $cabang, '2026-12-21 18:00:00', '2026-12-21 19:00:00');
+        $overlap->terapis()->sync([$busyLater->id]);
+
+        $task = $this->makeTask($user, $cabang, '2026-12-21 18:30:00', '2026-12-21 19:30:00');
+
+        $this->actingAs($user)
+            ->put(route('tasks.update', $task), [
+                'title' => $task->title,
+                'keterangan' => $task->keterangan,
+                'start_at' => '2026-12-21 18:30:00',
+                'end_at' => '2026-12-21 19:30:00',
+                'ruangs' => [['id' => $room->id]],
+                'rotasikan' => '1',
+            ])
+            ->assertRedirect(route('tasks.index'));
+
+        $this->assertEquals([$light->id], $task->fresh()->terapis()->pluck('terapis.id')->all());
+        $this->assertEquals([$room->id], $task->fresh()->ruangs()->pluck('ruangs.id')->all());
+    }
+
+    private function makeEditor(): array
+    {
+        $user = User::factory()->create();
+        $role = Role::create(['name' => 'admin']);
+        foreach (['edit-tasks', 'view-tasks'] as $permissionName) {
+            $permission = Permission::create(['name' => $permissionName]);
+            $role->permissions()->attach($permission->id);
+        }
+        $user->roles()->attach($role->id);
+
+        $cabang = Cabang::create([
+            'name' => 'Arazi Tegal',
+            'no_telp' => '08123456789',
+            'kota' => 'Tegal',
+            'alamat' => 'Jl. Contoh',
+            'latitude' => -6.87,
+            'longitude' => 109.12,
+            'link_google_maps' => 'https://maps.example',
+            'kode_cabang' => 'TGL',
+            'created_by' => $user->id,
+        ]);
+
+        return [$user, $cabang];
+    }
+
+    private function makeRoom(User $user, Cabang $cabang, string $name): Ruang
+    {
+        return Ruang::create([
+            'cabang_id' => $cabang->id,
+            'name' => $name,
+            'kelas' => 'Regular',
+            'created_by' => $user->id,
+        ]);
+    }
+
+    private function makeTerapis(User $user, Cabang $cabang, string $name): Terapis
+    {
+        return Terapis::create([
+            'cabang_id' => $cabang->id,
+            'name' => $name,
+            'nik' => fake()->numerify('############'),
+            'alamat' => 'Jl. Contoh',
+            'status' => 'Ready',
+            'created_by' => $user->id,
+        ]);
+    }
+
+    private function makeTask(User $user, Cabang $cabang, string $start, string $end): Task
+    {
+        return Task::create([
+            'title' => 'Task '.$start,
+            'keterangan' => 'Keterangan',
+            'cabang_id' => $cabang->id,
+            'start_at' => $start,
+            'end_at' => $end,
+            'created_by' => $user->id,
+        ]);
+    }
+}

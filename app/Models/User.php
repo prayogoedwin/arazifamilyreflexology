@@ -5,18 +5,20 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 
 use App\Models\Pelanggan\Pelanggan;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens;
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -71,19 +73,17 @@ class User extends Authenticatable
 
     public function hasRole(string $role): bool
     {
-        return $this->roles()->where('name', $role)->exists();
+        return in_array($role, $this->cachedRoleNames(), true);
     }
 
     public function hasRoles(array $roles): bool
     {
-        return $this->roles()->whereIn('name', $roles)->exists();
+        return count(array_intersect($roles, $this->cachedRoleNames())) > 0;
     }
 
     public function hasPermission(string $permission): bool
     {
-        return $this->roles()->whereHas('permissions', function ($query) use ($permission) {
-            $query->where('name', $permission);
-        })->exists();
+        return in_array($permission, $this->cachedPermissionNames(), true);
     }
 
     public function assignRole(string|Role $role): void
@@ -93,6 +93,7 @@ class User extends Authenticatable
         }
 
         $this->roles()->syncWithoutDetaching([$role->id]);
+        $this->forgetAccessCache();
     }
 
     public function removeRole(string|Role $role): void
@@ -102,6 +103,53 @@ class User extends Authenticatable
         }
 
         $this->roles()->detach($role->id);
+        $this->forgetAccessCache();
+    }
+
+    public function forgetAccessCache(): void
+    {
+        Cache::forget($this->roleCacheKey());
+        Cache::forget($this->permissionCacheKey());
+    }
+
+    public static function forgetAccessCacheForRole(Role $role): void
+    {
+        $role->users()->pluck('users.id')->each(function ($userId) {
+            Cache::forget('user.'.$userId.'.roles');
+            Cache::forget('user.'.$userId.'.permissions');
+        });
+    }
+
+    private function cachedRoleNames(): array
+    {
+        return Cache::remember($this->roleCacheKey(), 300, function () {
+            return $this->roles()->pluck('name')->all();
+        });
+    }
+
+    private function cachedPermissionNames(): array
+    {
+        return Cache::remember($this->permissionCacheKey(), 300, function () {
+            return $this->roles()
+                ->with('permissions:id,name')
+                ->get()
+                ->pluck('permissions')
+                ->flatten()
+                ->pluck('name')
+                ->unique()
+                ->values()
+                ->all();
+        });
+    }
+
+    private function roleCacheKey(): string
+    {
+        return 'user.'.$this->id.'.roles';
+    }
+
+    private function permissionCacheKey(): string
+    {
+        return 'user.'.$this->id.'.permissions';
     }
 
     public function cabangs(): BelongsToMany

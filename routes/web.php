@@ -2,31 +2,29 @@
 
 use App\Http\Controllers\CabangController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\PublicWeb;
 use App\Http\Controllers\Layanan\LayananController;
 use App\Http\Controllers\Layanan\LayananKategoriController;
-use App\Http\Controllers\PermissionController;
-use App\Http\Controllers\RoleController;
-use App\Http\Controllers\RuangController;
-use App\Http\Controllers\Settings;
-use App\Http\Controllers\TerapisController;
-use App\Http\Controllers\UserController;
+use App\Http\Controllers\MaintenanceController;
 use App\Http\Controllers\Pelanggan\PelangganController;
 use App\Http\Controllers\Pelanggan\PelangganPoinController;
 use App\Http\Controllers\Penjualan\PenjualanController;
+use App\Http\Controllers\PermissionController;
+use App\Http\Controllers\PublicWeb;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\RuangController;
 use App\Http\Controllers\SettingController;
+use App\Http\Controllers\Settings;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\TerapisController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicWeb::class, 'index'])->name('home')->middleware('maintenance');
 
-//debug
+// debug
 Route::get('printer', function () {
     return view('debug.printer');
 });
-
-
-
 
 Route::middleware(['auth'])->group(function () {
     Route::get('api-token', [UserController::class, 'getApiToken'])->name('api-token');
@@ -36,12 +34,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('dashboard/ruang-table', [DashboardController::class, 'ruangTable'])->name('dashboard.ruang-table')->middleware('permission:view-dashboard');
     Route::get('dashboard/terapis-table', [DashboardController::class, 'terapisTable'])->name('dashboard.terapis-table')->middleware('permission:view-dashboard');
 
-
-    //maintenance routes
-    Route::get('maintenances', [\App\Http\Controllers\MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');
-    Route::get('maintenances/indexTable', [\App\Http\Controllers\MaintenanceController::class, 'indexTable'])->name('maintenances.indexTable')->middleware('permission:view-maintenances');
-    Route::get('maintenances/setMaintenance', [\App\Http\Controllers\MaintenanceController::class, 'setMaintenance'])->name('maintenances.setMaintenance')->middleware('permission:edit-maintenances');
-    Route::get('maintenances/setNormal', [\App\Http\Controllers\MaintenanceController::class, 'setNormal'])->name('maintenances.setNormal')->middleware('permission:edit-maintenances');
+    // maintenance routes
+    Route::get('maintenances', [MaintenanceController::class, 'index'])->name('maintenances.index')->middleware('permission:view-maintenances');
+    Route::get('maintenances/indexTable', [MaintenanceController::class, 'indexTable'])->name('maintenances.indexTable')->middleware('permission:view-maintenances');
+    Route::get('maintenances/setMaintenance', [MaintenanceController::class, 'setMaintenance'])->name('maintenances.setMaintenance')->middleware('permission:edit-maintenances');
+    Route::get('maintenances/setNormal', [MaintenanceController::class, 'setNormal'])->name('maintenances.setNormal')->middleware('permission:edit-maintenances');
 
     Route::get('settings/profile', [Settings\ProfileController::class, 'edit'])->name('settings.profile.edit');
     Route::put('settings/profile', [Settings\ProfileController::class, 'update'])->name('settings.profile.update');
@@ -60,7 +57,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit')->middleware('permission:edit-roles');
     Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update')->middleware('permission:edit-roles');
     Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy')->middleware('permission:delete-roles');
-    
+
     // Permissions Management - dengan permission check
     Route::get('permissions', [PermissionController::class, 'index'])->name('permissions.index')->middleware('permission:view-permissions');
     Route::get('permissions/export', [PermissionController::class, 'export'])->name('permissions.export')->middleware('permission:download-permissions');
@@ -70,7 +67,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('permissions/{permission}/edit', [PermissionController::class, 'edit'])->name('permissions.edit')->middleware('permission:edit-permissions');
     Route::put('permissions/{permission}', [PermissionController::class, 'update'])->name('permissions.update')->middleware('permission:edit-permissions');
     Route::delete('permissions/{permission}', [PermissionController::class, 'destroy'])->name('permissions.destroy')->middleware('permission:delete-permissions');
-    
+
     // Users Management - dengan permission check
     Route::get('users', [UserController::class, 'index'])->name('users.index')->middleware('permission:view-users');
     Route::get('users/export', [UserController::class, 'export'])->name('users.export')->middleware('permission:download-users');
@@ -81,7 +78,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('users/{user}', [UserController::class, 'update'])->name('users.update')->middleware('permission:edit-users');
     Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy')->middleware('permission:delete-users');
 
-    //resource cabang
+    // resource cabang
     Route::get('cabangs', [CabangController::class, 'index'])->name('cabangs.index')->middleware('permission:view-cabangs');
     Route::get('cabangs/indexTable', [CabangController::class, 'indexTable'])->name('cabangs.indexTable')->middleware('permission:view-cabangs');
     Route::get('cabangs/create', [CabangController::class, 'create'])->name('cabangs.create')->middleware('permission:create-cabangs');
@@ -91,8 +88,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('cabangs/{object}', [CabangController::class, 'update'])->name('cabangs.update')->middleware('permission:edit-cabangs');
     Route::delete('cabangs/{object}', [CabangController::class, 'destroy'])->name('cabangs.destroy')->middleware('permission:delete-cabangs');
 
-
-    //resource ruang
+    // resource ruang
     Route::get('ruangs', [RuangController::class, 'index'])->name('ruangs.index')->middleware('permission:view-ruangs');
     Route::get('ruangs/indexTable', [RuangController::class, 'indexTable'])->name('ruangs.indexTable')->middleware('permission:view-ruangs');
     Route::get('ruangs/create', [RuangController::class, 'create'])->name('ruangs.create')->middleware('permission:create-ruangs');
@@ -102,8 +98,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('ruangs/{object}', [RuangController::class, 'update'])->name('ruangs.update')->middleware('permission:edit-ruangs');
     Route::delete('ruangs/{object}', [RuangController::class, 'destroy'])->name('ruangs.destroy')->middleware('permission:delete-ruangs');
 
-
-    //resource terapis
+    // resource terapis
     Route::get('terapis', [TerapisController::class, 'index'])->name('terapis.index')->middleware('permission:view-terapis');
     Route::get('terapis/indexTable', [TerapisController::class, 'indexTable'])->name('terapis.indexTable')->middleware('permission:view-terapis');
     Route::get('terapis/create', [TerapisController::class, 'create'])->name('terapis.create')->middleware('permission:create-terapis');
@@ -116,7 +111,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('terapis/{object}', [TerapisController::class, 'update'])->name('terapis.update')->middleware('permission:edit-terapis');
     Route::delete('terapis/{object}', [TerapisController::class, 'destroy'])->name('terapis.destroy')->middleware('permission:delete-terapis');
 
-    //resource pelanggan
+    // resource pelanggan
     Route::get('pelanggans', [PelangganController::class, 'index'])->name('pelanggans.index')->middleware('permission:view-pelanggans');
     Route::get('pelanggans/indexTable', [PelangganController::class, 'indexTable'])->name('pelanggans.indexTable')->middleware('permission:view-pelanggans');
     Route::get('pelanggans/create', [PelangganController::class, 'create'])->name('pelanggans.create')->middleware('permission:create-pelanggans');
@@ -129,7 +124,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('pelanggans/{object}', [PelangganController::class, 'update'])->name('pelanggans.update')->middleware('permission:edit-pelanggans');
     Route::delete('pelanggans/{object}', [PelangganController::class, 'destroy'])->name('pelanggans.destroy')->middleware('permission:delete-pelanggans');
 
-    //resource pelanggan poin
+    // resource pelanggan poin
     Route::get('pelanggan-poins', [PelangganPoinController::class, 'index'])->name('pelanggan-poins.index')->middleware('permission:view-pelanggan-poins');
     Route::get('pelanggan-poins/indexTable', [PelangganPoinController::class, 'indexTable'])->name('pelanggan-poins.indexTable')->middleware('permission:view-pelanggan-poins');
     Route::get('pelanggan-poins/create', [PelangganPoinController::class, 'create'])->name('pelanggan-poins.create')->middleware('permission:create-pelanggan-poins');
@@ -139,7 +134,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('pelanggan-poins/{object}', [PelangganPoinController::class, 'update'])->name('pelanggan-poins.update')->middleware('permission:edit-pelanggan-poins');
     Route::delete('pelanggan-poins/{object}', [PelangganPoinController::class, 'destroy'])->name('pelanggan-poins.destroy')->middleware('permission:delete-pelanggan-poins');
 
-    //resource layanan
+    // resource layanan
     Route::get('layanans', [LayananController::class, 'index'])->name('layanans.index')->middleware('permission:view-layanans');
     Route::get('layanans/indexTable', [LayananController::class, 'indexTable'])->name('layanans.indexTable')->middleware('permission:view-layanans');
     Route::get('layanans/create', [LayananController::class, 'create'])->name('layanans.create')->middleware('permission:create-layanans');
@@ -149,7 +144,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('layanans/{object}', [LayananController::class, 'update'])->name('layanans.update')->middleware('permission:edit-layanans');
     Route::delete('layanans/{object}', [LayananController::class, 'destroy'])->name('layanans.destroy')->middleware('permission:delete-layanans');
 
-    //resource layanan kategori
+    // resource layanan kategori
     Route::get('layanan-kategoris', [LayananKategoriController::class, 'index'])->name('layanan-kategoris.index')->middleware('permission:view-layanan-kategoris');
     Route::get('layanan-kategoris/indexTable', [LayananKategoriController::class, 'indexTable'])->name('layanan-kategoris.indexTable')->middleware('permission:view-layanan-kategoris');
     Route::get('layanan-kategoris/create', [LayananKategoriController::class, 'create'])->name('layanan-kategoris.create')->middleware('permission:create-layanan-kategoris');
@@ -159,11 +154,10 @@ Route::middleware(['auth'])->group(function () {
     Route::put('layanan-kategoris/{object}', [LayananKategoriController::class, 'update'])->name('layanan-kategoris.update')->middleware('permission:edit-layanan-kategoris');
     Route::delete('layanan-kategoris/{object}', [LayananKategoriController::class, 'destroy'])->name('layanan-kategoris.destroy')->middleware('permission:delete-layanan-kategoris');
 
-    //resource penjualan
+    // resource penjualan
     Route::get('penjualans/pilih-cabang', [PenjualanController::class, 'pilihCabang'])->name('penjualans.pilihCabang')->middleware('permission:view-penjualans');
     Route::post('penjualans/simpan-cabang', [PenjualanController::class, 'simpanPilihanCabang'])->name('penjualans.simpancabang')->middleware('permission:view-penjualans');
     Route::post('penjualans/exit-cabang', [PenjualanController::class, 'exitCabang'])->name('penjualans.exit-cabang')->middleware('permission:view-penjualans');
-
 
     Route::get('penjualans', [PenjualanController::class, 'index'])->name('penjualans.index')->middleware('permission:view-penjualans');
     Route::get('penjualans/indexTable', [PenjualanController::class, 'indexTable'])->name('penjualans.indexTable')->middleware('permission:view-penjualans');
@@ -177,22 +171,23 @@ Route::middleware(['auth'])->group(function () {
     Route::put('penjualans/{object}', [PenjualanController::class, 'update'])->name('penjualans.update')->middleware('permission:edit-penjualans');
     Route::delete('penjualans/{object}', [PenjualanController::class, 'destroy'])->name('penjualans.destroy')->middleware('permission:delete-penjualans');
 
-    //resource task dashboard
+    // resource task dashboard
     Route::get('tasks-dashboard', [TaskController::class, 'dashboard'])->name('tasks-dashboard')->middleware('permission:view-tasks');
     Route::get('tasks-dashboard/calendar-data', [TaskController::class, 'calendarData'])->name('tasks-dashboard.calendar-data')->middleware('permission:view-tasks');
     Route::get('tasks-dashboard/timeline-data', [TaskController::class, 'timelineData'])->name('tasks-dashboard.timeline-data')->middleware('permission:view-tasks');
 
-    //resource task
+    // resource task
     Route::get('tasks', [TaskController::class, 'index'])->name('tasks.index')->middleware('permission:view-tasks');
     Route::get('tasks/indexTable', [TaskController::class, 'indexTable'])->name('tasks.indexTable')->middleware('permission:view-tasks');
     Route::get('tasks/create', [TaskController::class, 'create'])->name('tasks.create')->middleware('permission:create-tasks');
     Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store')->middleware('permission:create-tasks');
     Route::get('tasks/{object}', [TaskController::class, 'show'])->name('tasks.show')->middleware('permission:show-tasks');
     Route::get('tasks/{object}/edit', [TaskController::class, 'edit'])->name('tasks.edit')->middleware('permission:edit-tasks');
+    Route::get('tasks/{object}/availability', [TaskController::class, 'availability'])->name('tasks.availability')->middleware('permission:edit-tasks');
     Route::put('tasks/{object}', [TaskController::class, 'update'])->name('tasks.update')->middleware('permission:edit-tasks');
     Route::delete('tasks/{object}', [TaskController::class, 'destroy'])->name('tasks.destroy')->middleware('permission:delete-tasks');
 
-    //resource settings
+    // resource settings
     Route::get('settings', [SettingController::class, 'index'])->name('settings.index')->middleware('permission:view-settings');
     Route::get('settings/indexTable', [SettingController::class, 'indexTable'])->name('settings.indexTable')->middleware('permission:view-settings');
     Route::get('settings/create', [SettingController::class, 'create'])->name('settings.create')->middleware('permission:create-settings');
@@ -201,7 +196,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('settings/{object}/edit', [SettingController::class, 'edit'])->name('settings.edit')->middleware('permission:edit-settings');
     Route::put('settings/{object}', [SettingController::class, 'update'])->name('settings.update')->middleware('permission:edit-settings');
     Route::delete('settings/{object}', [SettingController::class, 'destroy'])->name('settings.destroy')->middleware('permission:delete-settings');
-
 
 });
 

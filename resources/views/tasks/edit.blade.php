@@ -102,7 +102,8 @@
                 @case('time')
                 <div class="mb-4">
                     <x-forms.input :label="$label" :name="$name" type="datetime-local"
-                        :value="$current" :required="$required" />
+                        :value="$current instanceof \Carbon\CarbonInterface ? $current->format('Y-m-d\TH:i') : ($current ? \Carbon\Carbon::parse($current)->format('Y-m-d\TH:i') : null)"
+                        :required="$required" />
                 </div>
                 @break
 
@@ -163,78 +164,15 @@
                 @endforeach
 
                 <div
-                    x-data="{
-        items: @js($data->ruangs->map(function($ruang) {
-            return [
-                'id' => $ruang->id,
-                'name' => $ruang->name,
-            ];
-        }) ?? []),
-        modal: false,
-        editingIndex: null,
-
-        RuangData: @js($ruang_options ?? []),
-
-        form: {
-            id: '',
-        },
-
-        resetForm() {
-            this.form = {
-                id: '',
-                name: '',
-            };
-        },
-
-        openCreate() {
-            this.editingIndex = null;
-            this.resetForm();
-            this.modal = true;
-        },
-
-        openEdit(index) {
-            this.editingIndex = index;
-            this.form = { ...this.items[index] };
-            this.modal = true;
-        },
-
-        selectRuang() {
-                const data = this.RuangData[this.form.id];
-
-                if (!data) {
-                    this.form.name = '';
-                    return;
-                }
-
-                this.form.name = data;
-            },
-
-        save() {
-            if (!this.form.id) {
-                alert('Silakan pilih Ruang.');
-                return;
-            }
-
-            const item = { ...this.form };
-
-            if (this.editingIndex !== null) {
-                this.items.splice(this.editingIndex, 1, item);
-            } else {
-                this.items.push(item);
-            }
-
-            this.modal = false;
-        },
-
-        remove(index) {
-            if (confirm('Hapus ruang ini?')) {
-                this.items.splice(index, 1);
-            }
-        },
-
-        
-    }"
-                    class="mb-6">
+                    x-data="taskAssignment({
+                        availabilityUrl: @js(route('tasks.availability', $data)),
+                        rooms: @js($availability['rooms']),
+                        therapists: @js($availability['therapists']),
+                        selectedRooms: @js($data->ruangs->map(fn ($ruang) => ['id' => $ruang->id, 'name' => $ruang->name])->values()),
+                        selectedTherapists: @js($data->terapis->map(fn ($terapis) => ['id' => $terapis->id, 'name' => $terapis->name])->values()),
+                    })"
+                    class="space-y-6">
+                <div class="mb-2">
                     {{-- Header --}}
                     <div class="flex items-center justify-between mb-3">
                         <label class="font-medium text-gray-700 dark:text-gray-300">
@@ -243,13 +181,12 @@
 
                         <button
                             type="button"
-                            @click="openCreate()"
+                            @click="openRoomModal()"
                             class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm">
                             + Tambah Ruang
                         </button>
                     </div>
 
-                    {{-- Table --}}
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
                         <table class="w-full text-sm">
                             <thead class="bg-gray-50 dark:bg-gray-700">
@@ -258,192 +195,77 @@
                                     <th class="p-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
-
                             <tbody>
-                                <template x-for="(item, index) in items" :key="index">
+                                <template x-for="(item, index) in selectedRooms" :key="'room-' + item.id">
                                     <tr class="border-t dark:border-gray-700">
-                                        <input type="hidden"
-                                            :name="`ruangs[${index}][id]`"
-                                            :value="item.id">
-
-
+                                        <input type="hidden" :name="`ruangs[${index}][id]`" :value="item.id">
                                         <td class="p-3">
                                             <span x-text="item.name"></span>
-
+                                            <span x-show="isRoomBusy(item.id)" class="ml-2 text-xs text-red-600">Bentrok di jam ini</span>
                                         </td>
-
-
-
-
-
                                         <td class="p-3 text-center whitespace-nowrap">
-
-
-                                            <button
-                                                type="button"
-                                                @click="remove(index)"
-                                                class="text-red-600">
-                                                Hapus
-                                            </button>
+                                            <button type="button" @click="removeRoom(index)" class="text-red-600">Hapus</button>
                                         </td>
                                     </tr>
                                 </template>
-
-                                <tr x-show="items.length === 0">
-                                    <td colspan="3" class="p-5 text-center text-gray-500">
-                                        Belum ada ruang.
-                                    </td>
+                                <tr x-show="selectedRooms.length === 0">
+                                    <td colspan="2" class="p-5 text-center text-gray-500">Belum ada ruang.</td>
                                 </tr>
                             </tbody>
-
-
                         </table>
                     </div>
 
-                    {{-- Modal --}}
                     <div
-                        x-show="modal"
+                        x-show="roomModal"
                         x-cloak
-                        @keydown.escape.window="modal = false"
+                        @keydown.escape.window="roomModal = false"
                         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                         <div
-                            @click.outside="modal = false"
+                            @click.outside="roomModal = false"
                             class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3
-                                class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100"
-                                x-text="editingIndex !== null ? 'Edit Ruang' : 'Tambah Ruang'"></h3>
-
-                            {{-- Pilih Kasir --}}
+                            <h3 class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100">Tambah Ruang</h3>
                             <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Pilih Ruang
-                                </label>
-
+                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">Pilih Ruang</label>
                                 <select
-                                    x-model="form.id"
-                                    @change="selectRuang()"
+                                    x-model="roomFormId"
                                     class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                     <option value="">Pilih Ruang</option>
-
-                                    @foreach ($ruang_options as $key => $value)
-                                    <option value="{{ $key }}">
-                                        {{ $value }}
-                                    </option>
-                                    @endforeach
+                                    <template x-for="room in rooms" :key="room.id">
+                                        <option
+                                            :value="room.id"
+                                            :disabled="room.busy || selectedRooms.some(item => Number(item.id) === Number(room.id))"
+                                            x-text="roomLabel(room)"></option>
+                                    </template>
                                 </select>
+                                <p class="mt-2 text-xs text-gray-500">Ruang yang terpakai pada jam task ini tidak bisa dipilih.</p>
                             </div>
-
-
-
-
-                            {{-- Modal Actions --}}
                             <div class="flex justify-end gap-3 mt-6">
-                                <button
-                                    type="button"
-                                    @click="modal = false"
-                                    class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">
-                                    Batal
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="save()"
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                                    Simpan
-                                </button>
+                                <button type="button" @click="roomModal = false" class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">Batal</button>
+                                <button type="button" @click="saveRoom()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Simpan</button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div
-                    x-data="{
-        items: @js($data->terapis->map(function($ruang) {
-            return [
-                'id' => $ruang->id,
-                'name' => $ruang->name,
-            ];
-        }) ?? []),
-        modal: false,
-        editingIndex: null,
-
-        data: @js($terapis_options ?? []),
-
-        form: {
-            id: '',
-        },
-
-        resetForm() {
-            this.form = {
-                id: '',
-                name: '',
-            };
-        },
-
-        openCreate() {
-            this.editingIndex = null;
-            this.resetForm();
-            this.modal = true;
-        },
-
-        openEdit(index) {
-            this.editingIndex = index;
-            this.form = { ...this.items[index] };
-            this.modal = true;
-        },
-
-        selectTerapis() {
-                const data = this.data[this.form.id];
-
-                if (!data) {
-                    this.form.name = '';
-                    return;
-                }
-
-                this.form.name = data;
-            },
-
-        save() {
-            if (!this.form.id) {
-                alert('Silakan pilih Terapis.');
-                return;
-            }
-
-            const item = { ...this.form };
-
-            if (this.editingIndex !== null) {
-                this.items.splice(this.editingIndex, 1, item);
-            } else {
-                this.items.push(item);
-            }
-
-            this.modal = false;
-        },
-
-        remove(index) {
-            if (confirm('Hapus terapis ini?')) {
-                this.items.splice(index, 1);
-            }
-        },
-
-        
-    }"
-                    class="mb-6">
-                    {{-- Header --}}
-                    <div class="flex items-center justify-between mb-3">
-                        <label class="font-medium text-gray-700 dark:text-gray-300">
-                            Terapis
-                        </label>
-
-                        <button
-                            type="button"
-                            @click="openCreate()"
-                            class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm">
-                            + Tambah Terapis
-                        </button>
+                <div>
+                    <div class="flex items-center justify-between mb-3 gap-3">
+                        <label class="font-medium text-gray-700 dark:text-gray-300">Terapis</label>
+                        <div class="flex items-center gap-2">
+                            <label class="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300">
+                                <input type="checkbox" name="rotasikan" value="1" x-model="rotate" @change="applyRotation()" class="rounded border-gray-300">
+                                Rotasikan
+                            </label>
+                            <button
+                                type="button"
+                                @click="openTherapistModal()"
+                                class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm"
+                                :disabled="rotate">
+                                + Tambah Terapis
+                            </button>
+                        </div>
                     </div>
+                    <p class="mb-3 text-xs text-gray-500">Pilih manual, atau centang Rotasikan agar sistem memilih terapis secara rata di cabang ini pada hari tersebut. Terapis yang sudah bertugas di jam yang sama akan dinonaktifkan.</p>
 
-                    {{-- Table --}}
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
                         <table class="w-full text-sm">
                             <thead class="bg-gray-50 dark:bg-gray-700">
@@ -452,102 +274,57 @@
                                     <th class="p-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
-
                             <tbody>
-                                <template x-for="(item, index) in items" :key="index">
+                                <template x-for="(item, index) in selectedTherapists" :key="'therapist-' + item.id">
                                     <tr class="border-t dark:border-gray-700">
-                                        <input type="hidden"
-                                            :name="`terapis[${index}][id]`"
-                                            :value="item.id">
-
-
+                                        <input type="hidden" :name="`terapis[${index}][id]`" :value="item.id">
                                         <td class="p-3">
                                             <span x-text="item.name"></span>
-
+                                            <span x-show="isTherapistBusy(item.id)" class="ml-2 text-xs text-red-600">Bentrok di jam ini</span>
                                         </td>
-
-
-
-
-
                                         <td class="p-3 text-center whitespace-nowrap">
-
-
-                                            <button
-                                                type="button"
-                                                @click="remove(index)"
-                                                class="text-red-600">
-                                                Hapus
-                                            </button>
+                                            <button type="button" @click="removeTherapist(index)" class="text-red-600" :disabled="rotate">Hapus</button>
                                         </td>
                                     </tr>
                                 </template>
-
-                                <tr x-show="items.length === 0">
-                                    <td colspan="3" class="p-5 text-center text-gray-500">
-                                        Belum ada terapis.
-                                    </td>
+                                <tr x-show="selectedTherapists.length === 0">
+                                    <td colspan="2" class="p-5 text-center text-gray-500">Belum ada terapis.</td>
                                 </tr>
                             </tbody>
-
-
                         </table>
                     </div>
+                    <p x-show="rotateMessage" class="mt-2 text-sm text-amber-600" x-text="rotateMessage"></p>
 
-                    {{-- Modal --}}
                     <div
-                        x-show="modal"
+                        x-show="therapistModal"
                         x-cloak
-                        @keydown.escape.window="modal = false"
+                        @keydown.escape.window="therapistModal = false"
                         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                         <div
-                            @click.outside="modal = false"
+                            @click.outside="therapistModal = false"
                             class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3
-                                class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100"
-                                x-text="editingIndex !== null ? 'Edit Terapis' : 'Tambah Terapis'"></h3>
-
-                            {{-- Pilih Kasir --}}
+                            <h3 class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100">Tambah Terapis</h3>
                             <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Pilih Terapis
-                                </label>
-
+                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">Pilih Terapis</label>
                                 <select
-                                    x-model="form.id"
-                                    @change="selectTerapis()"
+                                    x-model="therapistFormId"
                                     class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
                                     <option value="">Pilih Terapis</option>
-
-                                    @foreach ($terapis_options as $key => $value)
-                                    <option value="{{ $key }}">
-                                        {{ $value }}
-                                    </option>
-                                    @endforeach
+                                    <template x-for="therapist in therapists" :key="therapist.id">
+                                        <option
+                                            :value="therapist.id"
+                                            :disabled="therapist.busy || selectedTherapists.some(item => Number(item.id) === Number(therapist.id))"
+                                            x-text="therapistLabel(therapist)"></option>
+                                    </template>
                                 </select>
                             </div>
-
-
-
-
-                            {{-- Modal Actions --}}
                             <div class="flex justify-end gap-3 mt-6">
-                                <button
-                                    type="button"
-                                    @click="modal = false"
-                                    class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">
-                                    Batal
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="save()"
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                                    Simpan
-                                </button>
+                                <button type="button" @click="therapistModal = false" class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">Batal</button>
+                                <button type="button" @click="saveTherapist()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Simpan</button>
                             </div>
                         </div>
                     </div>
+                </div>
                 </div>
 
                 <div class="flex gap-3 mt-6">
@@ -560,4 +337,164 @@
             </form>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('taskAssignment', (config) => ({
+                availabilityUrl: config.availabilityUrl,
+                rooms: config.rooms || [],
+                therapists: config.therapists || [],
+                selectedRooms: config.selectedRooms || [],
+                selectedTherapists: config.selectedTherapists || [],
+                roomModal: false,
+                therapistModal: false,
+                roomFormId: '',
+                therapistFormId: '',
+                rotate: false,
+                rotateMessage: '',
+                rotatedTherapists: [],
+
+                init() {
+                    this.bindTimeInputs();
+                    this.refreshAvailability();
+                },
+
+                bindTimeInputs() {
+                    ['start_at', 'end_at'].forEach((id) => {
+                        const input = document.getElementById(id);
+                        if (input) {
+                            input.addEventListener('change', () => this.refreshAvailability());
+                        }
+                    });
+                },
+
+                async refreshAvailability() {
+                    const startAt = document.getElementById('start_at')?.value;
+                    const endAt = document.getElementById('end_at')?.value;
+                    if (!startAt || !endAt) {
+                        return;
+                    }
+
+                    const params = new URLSearchParams({
+                        start_at: startAt,
+                        end_at: endAt,
+                        room_count: String(this.selectedRooms.length),
+                    });
+
+                    const response = await fetch(`${this.availabilityUrl}?${params.toString()}`, {
+                        headers: { 'Accept': 'application/json' },
+                    });
+
+                    if (!response.ok) {
+                        return;
+                    }
+
+                    const data = await response.json();
+                    this.rooms = data.rooms || [];
+                    this.therapists = data.therapists || [];
+                    this.rotatedTherapists = data.rotated || [];
+
+                    if (this.rotate) {
+                        this.applyRotation();
+                    }
+                },
+
+                roomLabel(room) {
+                    return room.busy ? `${room.name} — terpakai` : room.name;
+                },
+
+                therapistLabel(therapist) {
+                    const count = therapist.daily_count ?? 0;
+                    if (therapist.busy) {
+                        return `${therapist.name} — sudah bertugas`;
+                    }
+                    return `${therapist.name} (${count} tugas hari ini)`;
+                },
+
+                isRoomBusy(id) {
+                    return this.rooms.some((room) => Number(room.id) === Number(id) && room.busy);
+                },
+
+                isTherapistBusy(id) {
+                    return this.therapists.some((therapist) => Number(therapist.id) === Number(id) && therapist.busy);
+                },
+
+                openRoomModal() {
+                    this.roomFormId = '';
+                    this.roomModal = true;
+                },
+
+                saveRoom() {
+                    const room = this.rooms.find((item) => Number(item.id) === Number(this.roomFormId));
+                    if (!room) {
+                        alert('Silakan pilih Ruang.');
+                        return;
+                    }
+                    if (room.busy) {
+                        alert('Ruang ini terpakai pada jam tersebut.');
+                        return;
+                    }
+                    this.selectedRooms.push({ id: room.id, name: room.name });
+                    this.roomModal = false;
+                    this.refreshAvailability();
+                },
+
+                removeRoom(index) {
+                    if (confirm('Hapus ruang ini?')) {
+                        this.selectedRooms.splice(index, 1);
+                        this.refreshAvailability();
+                    }
+                },
+
+                openTherapistModal() {
+                    if (this.rotate) {
+                        return;
+                    }
+                    this.therapistFormId = '';
+                    this.therapistModal = true;
+                },
+
+                saveTherapist() {
+                    const therapist = this.therapists.find((item) => Number(item.id) === Number(this.therapistFormId));
+                    if (!therapist) {
+                        alert('Silakan pilih Terapis.');
+                        return;
+                    }
+                    if (therapist.busy) {
+                        alert('Terapis ini sudah bertugas pada jam tersebut.');
+                        return;
+                    }
+                    this.selectedTherapists.push({ id: therapist.id, name: therapist.name });
+                    this.therapistModal = false;
+                },
+
+                removeTherapist(index) {
+                    if (this.rotate) {
+                        return;
+                    }
+                    if (confirm('Hapus terapis ini?')) {
+                        this.selectedTherapists.splice(index, 1);
+                    }
+                },
+
+                applyRotation() {
+                    this.rotateMessage = '';
+                    if (!this.rotate) {
+                        return;
+                    }
+
+                    if (!this.rotatedTherapists.length) {
+                        this.selectedTherapists = [];
+                        this.rotateMessage = 'Tidak ada terapis tersedia untuk rotasi pada jam ini.';
+                        return;
+                    }
+
+                    this.selectedTherapists = this.rotatedTherapists.map((item) => ({
+                        id: item.id,
+                        name: item.name,
+                    }));
+                },
+            }));
+        });
+    </script>
 </x-layouts.app>

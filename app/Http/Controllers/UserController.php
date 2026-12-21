@@ -21,37 +21,38 @@ class UserController extends Controller
         if ($request->ajax()) {
             $users = User::with('roles')->select('users.*');
 
-            //pastikan user dengan role 'super-admin' di hidden
+            // pastikan user dengan role 'super-admin' di hidden
             $users->whereDoesntHave('roles', function ($query) {
                 $query->where('name', 'super-admin');
             });
-            
+
             return DataTables::of($users)
                 ->addColumn('roles', function ($user) {
                     $badges = '';
                     foreach ($user->roles as $role) {
-                        $badges .= '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 mr-1">' . $role->name . '</span>';
+                        $badges .= '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200 mr-1">'.$role->name.'</span>';
                     }
+
                     return $badges ?: '<span class="text-sm text-gray-500 dark:text-gray-400">No roles</span>';
                 })
                 ->addColumn('actions', function ($user) {
                     $actions = '';
-                    
+
                     if (auth()->user()->hasPermission('show-users')) {
-                        $actions .= '<a href="' . route('users.show', $user) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
+                        $actions .= '<a href="'.route('users.show', $user).'" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
                     }
-                    
+
                     if (auth()->user()->hasPermission('edit-users')) {
-                        $actions .= '<a href="' . route('users.edit', $user) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                        $actions .= '<a href="'.route('users.edit', $user).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                     }
-                    
+
                     if (auth()->user()->hasPermission('delete-users')) {
-                        $actions .= '<form action="' . route('users.destroy', $user) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
-                            ' . csrf_field() . method_field('DELETE') . '
+                        $actions .= '<form action="'.route('users.destroy', $user).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
+                            '.csrf_field().method_field('DELETE').'
                             <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
                         </form>';
                     }
-                    
+
                     return $actions;
                 })
                 ->editColumn('created_at', function ($user) {
@@ -79,7 +80,7 @@ class UserController extends Controller
 
     public function export()
     {
-        return Excel::download(new UsersExport, 'users-' . date('Y-m-d') . '.xlsx');
+        return Excel::download(new UsersExport, 'users-'.date('Y-m-d').'.xlsx');
     }
 
     public function create(): View
@@ -108,6 +109,7 @@ class UserController extends Controller
 
         if (! empty($validated['role'])) {
             $user->roles()->sync([$validated['role']]);
+            $user->forgetAccessCache();
         }
 
         return to_route('users.index')->with('status', 'User created successfully.');
@@ -116,7 +118,7 @@ class UserController extends Controller
     public function show(User $user): View
     {
         $user->load('roles.permissions');
-        
+
         return view('users.show', compact('user'));
     }
 
@@ -124,7 +126,7 @@ class UserController extends Controller
     {
         $roles = Role::orderBy('name')->whereNot('name', 'super-admin')->pluck('name', 'id');
         $user->load('roles');
-        
+
         $currentUserRole = $user->roles->first()->id ?? null;
 
         return view('users.edit', compact('user', 'roles', 'currentUserRole'));
@@ -150,7 +152,8 @@ class UserController extends Controller
             ]);
         }
 
-        $user->roles()->sync(!empty($validated['role']) ? [$validated['role']] : []);
+        $user->roles()->sync(! empty($validated['role']) ? [$validated['role']] : []);
+        $user->forgetAccessCache();
 
         return to_route('users.index')->with('status', 'User updated successfully.');
     }
