@@ -150,10 +150,123 @@ class TaskAssignmentTest extends TestCase
         $this->assertStringNotContainsString('Tiap ruang sudah ada terapis', strip_tags($readyTherapist));
         $this->assertStringContainsString('aria-label="Belum ada ruang"', $missingRoom);
         $this->assertStringNotContainsString('Belum ada ruang', strip_tags($missingRoom));
-        $this->assertStringContainsString('aria-label="Menunggu ruang"', $missingTherapist);
-        $this->assertStringNotContainsString('Menunggu ruang', strip_tags($missingTherapist));
+        $this->assertStringContainsString('aria-label="Belum ada terapis"', $missingTherapist);
+        $this->assertStringNotContainsString('Belum ada terapis', strip_tags($missingTherapist));
         $this->assertStringContainsString('M6 18L18 6M6 6l12 12', $missingRoom);
         $this->assertStringContainsString('M6 18L18 6M6 6l12 12', $missingTherapist);
+    }
+
+    public function test_task_list_shows_therapist_count_when_room_is_missing(): void
+    {
+        [$user, $cabang] = $this->makeEditor();
+        $this->actingAs($user);
+        $terapis = $this->makeTerapis($user, $cabang, 'Hulk');
+
+        $task = $this->makeTask($user, $cabang, '2026-12-21 20:00:00', '2026-12-21 21:30:00');
+        $task->terapis()->sync([$terapis->id]);
+
+        $response = $this->getJson(route('tasks.indexTable'), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->assertOk();
+
+        $row = collect($response->json('data'))->firstWhere('id', $task->id);
+
+        $this->assertStringContainsString('aria-label="Belum ada ruang"', $row['ruang_status']);
+        $this->assertStringContainsString('aria-label="1 terapis, belum ada ruang"', $row['terapis_status']);
+        $this->assertSame('1', trim(strip_tags($row['terapis_status'])));
+        $this->assertStringNotContainsString('M6 18L18 6M6 6l12 12', $row['terapis_status']);
+    }
+
+    public function test_room_and_therapist_locks_stay_inside_their_own_branch(): void
+    {
+        [$user, $cabangA] = $this->makeEditor();
+        $this->actingAs($user);
+
+        $cabangB = Cabang::create([
+            'name' => 'Arazi Slawi',
+            'no_telp' => '08123456780',
+            'kota' => 'Slawi',
+            'alamat' => 'Jl. Contoh 2',
+            'latitude' => -6.98,
+            'longitude' => 109.13,
+            'link_google_maps' => 'https://maps.example/slawi',
+            'kode_cabang' => 'SLW',
+            'created_by' => $user->id,
+        ]);
+
+        $roomA = $this->makeRoom($user, $cabangA, 'Ruang A');
+        $roomB = $this->makeRoom($user, $cabangB, 'Ruang B');
+        $terapisA = $this->makeTerapis($user, $cabangA, 'Sari');
+        $terapisB = $this->makeTerapis($user, $cabangB, 'Bima');
+
+        $busyA = $this->makeTask($user, $cabangA, '2026-12-21 18:00:00', '2026-12-21 19:00:00');
+        $busyA->ruangs()->sync([$roomA->id]);
+        $busyA->terapis()->sync([$terapisA->id]);
+
+        $taskA = $this->makeTask($user, $cabangA, '2026-12-21 18:30:00', '2026-12-21 19:30:00');
+        $taskB = $this->makeTask($user, $cabangB, '2026-12-21 18:30:00', '2026-12-21 19:30:00');
+
+        $availabilityA = $this->getJson(route('tasks.availability', $taskA).'?start_at=2026-12-21 18:30:00&end_at=2026-12-21 19:30:00')
+            ->assertOk()
+            ->json();
+        $availabilityB = $this->getJson(route('tasks.availability', $taskB).'?start_at=2026-12-21 18:30:00&end_at=2026-12-21 19:30:00')
+            ->assertOk()
+            ->json();
+
+        $this->assertSame([$roomA->id], collect($availabilityA['rooms'])->pluck('id')->all());
+        $this->assertTrue(collect($availabilityA['rooms'])->firstWhere('id', $roomA->id)['busy']);
+        $this->assertSame([$terapisA->id], collect($availabilityA['therapists'])->pluck('id')->all());
+        $this->assertTrue(collect($availabilityA['therapists'])->firstWhere('id', $terapisA->id)['busy']);
+
+        $this->assertSame([$roomB->id], collect($availabilityB['rooms'])->pluck('id')->all());
+        $this->assertFalse(collect($availabilityB['rooms'])->firstWhere('id', $roomB->id)['busy']);
+        $this->assertSame([$terapisB->id], collect($availabilityB['therapists'])->pluck('id')->all());
+        $this->assertFalse(collect($availabilityB['therapists'])->firstWhere('id', $terapisB->id)['busy']);
+    }
+
+    public function test_kasir_only_sees_tasks_from_their_branch(): void
+    {
+        [$admin, $cabangA] = $this->makeEditor();
+        $cabangB = Cabang::create([
+            'name' => 'Arazi Slawi',
+            'no_telp' => '08123456780',
+            'kota' => 'Slawi',
+            'alamat' => 'Jl. Contoh 2',
+            'latitude' => -6.98,
+            'longitude' => 109.13,
+            'link_google_maps' => 'https://maps.example/slawi',
+            'kode_cabang' => 'SLW',
+            'created_by' => $admin->id,
+        ]);
+
+        $kasir = User::factory()->create();
+        $role = Role::create(['name' => 'kasir']);
+        foreach (['view-tasks', 'edit-tasks', 'show-tasks'] as $permissionName) {
+            $permission = Permission::query()->firstOrCreate(['name' => $permissionName]);
+            $role->permissions()->attach($permission->id);
+        }
+        $kasir->roles()->attach($role->id);
+        $kasir->cabangs()->attach($cabangA->id);
+
+        $taskA = $this->makeTask($admin, $cabangA, '2026-12-21 10:00:00', '2026-12-21 11:00:00');
+        $taskB = $this->makeTask($admin, $cabangB, '2026-12-21 10:00:00', '2026-12-21 11:00:00');
+
+        $this->actingAs($kasir)
+            ->getJson(route('tasks.indexTable'), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertOk();
+
+        $visibleIds = collect($this->actingAs($kasir)->getJson(route('tasks.indexTable'), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->json('data'))->pluck('id');
+
+        $this->assertTrue($visibleIds->contains($taskA->id));
+        $this->assertFalse($visibleIds->contains($taskB->id));
+
+        $this->actingAs($kasir)
+            ->get(route('tasks.edit', $taskB))
+            ->assertForbidden();
     }
 
     private function makeEditor(): array

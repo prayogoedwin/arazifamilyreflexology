@@ -156,7 +156,7 @@ class TaskController extends Controller
     {
         if (request()->ajax()) {
 
-            $objects = Task::query()->withCount(['ruangs', 'terapis'])->orderByDesc('id');
+            $objects = $this->visibleTasks()->withCount(['ruangs', 'terapis'])->orderByDesc('id');
 
             return DataTables::of($objects)
                 ->addIndexColumn()
@@ -214,6 +214,7 @@ class TaskController extends Controller
 
     public function show(Task $object)
     {
+        $this->assertTaskVisible($object);
         $structure = $object->structure();
         $data = $object;
 
@@ -256,6 +257,7 @@ class TaskController extends Controller
 
     public function edit(Task $object)
     {
+        $this->assertTaskVisible($object);
         $object->load(['ruangs:id,name', 'terapis:id,name']);
         $structure = $object->structure();
         $availability = $this->assignment->snapshot($object, $object->start_at, $object->end_at);
@@ -268,6 +270,7 @@ class TaskController extends Controller
 
     public function availability(Request $request, Task $object)
     {
+        $this->assertTaskVisible($object);
         $validated = $request->validate([
             'start_at' => ['required', 'date'],
             'end_at' => ['required', 'date', 'after:start_at'],
@@ -292,6 +295,7 @@ class TaskController extends Controller
 
     public function update(Request $request, Task $object)
     {
+        $this->assertTaskVisible($object);
         // dd($request->all());
         $validatedData = $request->validate([
             ...(new Task)->getValidationRules(),
@@ -325,6 +329,41 @@ class TaskController extends Controller
         return redirect()->route('tasks.index')->with('success', 'Task updated successfully.');
     }
 
+    private function visibleTasks()
+    {
+        $query = Task::query();
+        $cabangIds = $this->visibleCabangIds();
+
+        if ($cabangIds !== null) {
+            $query->whereIn('cabang_id', $cabangIds);
+        }
+
+        return $query;
+    }
+
+    private function assertTaskVisible(Task $task): void
+    {
+        $cabangIds = $this->visibleCabangIds();
+
+        if ($cabangIds !== null && ! in_array((int) $task->cabang_id, $cabangIds, true)) {
+            abort(403);
+        }
+    }
+
+    private function visibleCabangIds(): ?array
+    {
+        $user = auth()->user();
+
+        if (! $user || $user->hasRoles(['owner', 'admin', 'super-admin'])) {
+            return null;
+        }
+
+        return $user->cabangs()
+            ->pluck('cabangs.id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
     private function formatRentang(Carbon $start, Carbon $end): string
     {
         // Kalau masih di hari yang sama: "09 Des 2026 10:00 sampai 11:30"
@@ -338,6 +377,7 @@ class TaskController extends Controller
 
     public function destroy(Task $object)
     {
+        $this->assertTaskVisible($object);
         $object->delete();
 
         return redirect()->route('tasks.index')->with('success', 'Task deleted successfully.');

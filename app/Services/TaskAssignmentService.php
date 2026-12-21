@@ -151,10 +151,14 @@ class TaskAssignmentService
         Carbon $end,
         ?int $exceptTaskId
     ): array {
+        $resourceTable = $foreignKey === 'ruang_id' ? 'ruangs' : 'terapis';
+
         return DB::table($pivotTable)
             ->join('tasks', 'tasks.id', '=', $pivotTable.'.task_id')
+            ->join($resourceTable, $resourceTable.'.id', '=', $pivotTable.'.'.$foreignKey)
             ->leftJoin('penjualans', 'penjualans.id', '=', 'tasks.penjualan_id')
             ->where('tasks.cabang_id', $cabangId)
+            ->where($resourceTable.'.cabang_id', $cabangId)
             ->whereNull('tasks.deleted_at')
             ->where('tasks.start_at', '<', $end)
             ->where('tasks.end_at', '>', $start)
@@ -177,8 +181,10 @@ class TaskAssignmentService
 
         return DB::table('task_terapis')
             ->join('tasks', 'tasks.id', '=', 'task_terapis.task_id')
+            ->join('terapis', 'terapis.id', '=', 'task_terapis.terapis_id')
             ->leftJoin('penjualans', 'penjualans.id', '=', 'tasks.penjualan_id')
             ->where('tasks.cabang_id', $cabangId)
+            ->where('terapis.cabang_id', $cabangId)
             ->whereNull('tasks.deleted_at')
             ->where('tasks.start_at', '<=', $end)
             ->where('tasks.end_at', '>=', $start)

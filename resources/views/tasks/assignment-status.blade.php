@@ -17,8 +17,8 @@
             </svg>
         </span>
     @endif
-@elseif (! $roomsReady || $therapists === 0)
-    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200" title="{{ $roomsReady ? 'Belum ada terapis' : 'Menunggu ruang' }}" aria-label="{{ $roomsReady ? 'Belum ada terapis' : 'Menunggu ruang' }}">
+@elseif ($therapists === 0)
+    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-200" title="Belum ada terapis" aria-label="Belum ada terapis">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
         </svg>
@@ -30,8 +30,12 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
         </svg>
     </span>
-@else
+@elseif ($roomsReady)
     <span class="inline-flex h-7 items-center rounded-full bg-amber-100 px-2 text-xs font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200" title="{{ $therapists }}/{{ $rooms }} ruang ada terapis" aria-label="{{ $therapists }}/{{ $rooms }} ruang ada terapis">
         {{ $therapists }}/{{ $rooms }}
+    </span>
+@else
+    <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-amber-100 px-2 text-xs font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-200" title="{{ $therapists }} terapis, belum ada ruang" aria-label="{{ $therapists }} terapis, belum ada ruang">
+        {{ $therapists }}
     </span>
 @endif
