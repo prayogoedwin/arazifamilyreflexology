@@ -30,7 +30,9 @@ class TaskStatusFilterTest extends TestCase
             ->assertSee('Pembayaran')
             ->assertSee('Semua Status')
             ->assertSee('Belum Lunas')
-            ->assertSee('In Progress');
+            ->assertSee('In Progress')
+            ->assertSee('Sisa Waktu')
+            ->assertSee('Refresh');
     }
 
     public function test_task_table_shows_order_status_and_payment_state(): void
@@ -60,6 +62,30 @@ class TaskStatusFilterTest extends TestCase
         $this->assertStringContainsString(route('penjualans.show', $booking).'#pembayaran', $bookingRow['status_bayar']);
         $this->assertStringContainsString('target="_blank"', $bookingRow['status_bayar']);
         $this->assertStringContainsString(route('penjualans.show', $progress).'#pembayaran', $progressRow['status_bayar']);
+    }
+
+    public function test_task_table_counts_remaining_time_only_for_in_progress_orders(): void
+    {
+        [$user, $cabang] = $this->makeViewer();
+        $this->actingAs($user);
+        $this->travelTo('2026-12-21 10:15:00');
+
+        $booking = $this->makeOrder($user, $cabang, 'booking', 100000);
+        $progress = $this->makeOrder($user, $cabang, 'in_progress', 100000);
+        $completed = $this->makeOrder($user, $cabang, 'completed', 100000);
+
+        $bookingTask = $this->makeTask($user, $cabang, $booking, 'Booking task');
+        $progressTask = $this->makeTask($user, $cabang, $progress, 'Progress task');
+        $completedTask = $this->makeTask($user, $cabang, $completed, 'Completed task');
+
+        $rows = collect($this->getJson(route('tasks.indexTable'), [
+            'X-Requested-With' => 'XMLHttpRequest',
+        ])->assertOk()->json('data'));
+
+        $this->assertSame('-', $rows->firstWhere('id', $bookingTask->id)['sisa_waktu']);
+        $this->assertSame('-', $rows->firstWhere('id', $completedTask->id)['sisa_waktu']);
+        $this->assertStringContainsString('00:45:00', $rows->firstWhere('id', $progressTask->id)['sisa_waktu']);
+        $this->assertStringContainsString('data-sisa-end=', $rows->firstWhere('id', $progressTask->id)['sisa_waktu']);
     }
 
     public function test_task_table_shows_order_keterangan_for_every_task_of_the_same_order(): void

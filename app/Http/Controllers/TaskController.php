@@ -269,7 +269,11 @@ class TaskController extends Controller
                 ->editColumn('end_at', function ($row) {
                     return $row->end_at ? $row->end_at->format('Y-m-d H:i') : '';
                 })
-                ->rawColumns(['actions', 'ruang_status', 'terapis_status', 'status_order', 'status_bayar'])
+                ->addColumn('sisa_waktu', function ($row) {
+                    return $this->sisaWaktuCell($row);
+                })
+                ->filterColumn('sisa_waktu', function () {})
+                ->rawColumns(['actions', 'ruang_status', 'terapis_status', 'status_order', 'status_bayar', 'sisa_waktu'])
                 ->make(true);
         }
     }
@@ -425,6 +429,29 @@ class TaskController extends Controller
             ->pluck('cabangs.id')
             ->map(fn ($id) => (int) $id)
             ->all();
+    }
+
+    private function sisaWaktuCell(Task $task): string
+    {
+        if ($task->penjualan?->status !== 'in_progress' || ! $task->end_at) {
+            return '-';
+        }
+
+        $endAt = $task->end_at->toIso8601String();
+
+        return '<span class="font-mono whitespace-nowrap" data-sisa-end="'.e($endAt).'">'
+            .e($this->formatSisaWaktu($task->end_at))
+            .'</span>';
+    }
+
+    private function formatSisaWaktu(Carbon $endAt): string
+    {
+        $seconds = max(0, (int) now()->diffInSeconds($endAt, false));
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $remain = $seconds % 60;
+
+        return sprintf('%02d:%02d:%02d', $hours, $minutes, $remain);
     }
 
     private function statusBadge(Task $task): string

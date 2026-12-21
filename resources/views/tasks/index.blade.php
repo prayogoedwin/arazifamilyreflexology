@@ -86,6 +86,14 @@
                         id="reset-filter-button" style="display: none;">
                         Reset
                     </a>
+
+                    <button type="button" onclick="tableRefresh()"
+                        class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all cursor-pointer h-[38px]">
+                        <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v6h6M20 20v-6h-6M5 19a9 9 0 0014.32-3.032M19 5A9 9 0 004.68 8.032" />
+                        </svg>
+                        Refresh
+                    </button>
                 </div>
             </div>
         </div>
@@ -159,6 +167,9 @@
                         d.pembayaran = $('#pembayaran').val();
                     }
                 },
+                drawCallback: function() {
+                    tickSisaWaktu();
+                },
                 columns: columns,
                 order: [
                     [{{ (int) ($table_order_column ?? 0) }}, '{{ ($table_order_dir ?? 'asc') === 'desc' ? 'desc' : 'asc' }}']
@@ -187,6 +198,28 @@
             $('#dynamic-table').DataTable().ajax.reload();
             document.getElementById('reset-filter-button').style.display = 'inline-flex';
         }
+
+        function tableRefresh() {
+            $('#dynamic-table').DataTable().ajax.reload(null, false);
+        }
+
+        function formatSisaWaktu(ms) {
+            const total = Math.max(0, Math.floor(ms / 1000));
+            const hours = String(Math.floor(total / 3600)).padStart(2, '0');
+            const minutes = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+            const seconds = String(total % 60).padStart(2, '0');
+
+            return hours + ':' + minutes + ':' + seconds;
+        }
+
+        function tickSisaWaktu() {
+            document.querySelectorAll('[data-sisa-end]').forEach(function(el) {
+                const end = Date.parse(el.getAttribute('data-sisa-end'));
+                el.textContent = Number.isNaN(end) ? '-' : formatSisaWaktu(end - Date.now());
+            });
+        }
+
+        setInterval(tickSisaWaktu, 1000);
     </script>
 
     <style>
