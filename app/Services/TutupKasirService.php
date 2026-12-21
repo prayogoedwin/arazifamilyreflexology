@@ -77,7 +77,7 @@ class TutupKasirService
         $tanggal = Carbon::parse($ringkasan['tanggal'])->format('d F Y');
 
         $lines = [
-            'Tutup Kasir '.$ringkasan['cabang']->name,
+            'Transaksi Harian '.$ringkasan['cabang']->name,
             $tanggal,
             'Modal: '.$this->rupiah($ringkasan['modal']),
             'Cash: '.$this->rupiah($ringkasan['cash']),

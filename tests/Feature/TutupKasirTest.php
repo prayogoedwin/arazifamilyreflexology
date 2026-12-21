@@ -110,7 +110,7 @@ class TutupKasirTest extends TestCase
             ->withSession(['selected_cabang_id' => $cabang->id])
             ->get(route('tutup-kasir.index'))
             ->assertOk()
-            ->assertSee('Tutup Kasir')
+            ->assertSee('Transaksi Harian')
             ->assertSee('Cabang A')
             ->assertSee('Rp 200.000')
             ->assertSee('Rp 50.000')
@@ -147,7 +147,7 @@ class TutupKasirTest extends TestCase
         $this->actingAs($owner)
             ->get(route('tutup-kasir.index'))
             ->assertOk()
-            ->assertSee('Pilih cabang untuk melihat tutup kasir.')
+            ->assertSee('Pilih cabang untuk melihat transaksi harian.')
             ->assertDontSee('Rp 100.000');
 
         $this->actingAs($owner)

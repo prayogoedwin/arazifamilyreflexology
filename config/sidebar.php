@@ -111,7 +111,7 @@ return [
         'route' => 'penjualans.index',
     ],
     [
-        'title' => 'Tutup Kasir',
+        'title' => 'Transaksi Harian',
         'icon' => 'fas-cash-register',
         'route' => 'tutup-kasir.index',
         'active' => 'tutup-kasir*',

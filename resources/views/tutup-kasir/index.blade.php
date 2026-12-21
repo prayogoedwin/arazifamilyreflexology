@@ -1,7 +1,7 @@
 <x-layouts.app>
     <div class="space-y-6">
         <div>
-            <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Tutup Kasir</h1>
+            <h1 class="text-2xl font-bold text-gray-800 dark:text-gray-100">Transaksi Harian</h1>
             <p class="mt-1 text-sm text-gray-500">Modal harian dan pendapatan per metode pembayaran</p>
         </div>
 
@@ -136,7 +136,7 @@
             <textarea id="teksRekap" class="sr-only" readonly>{{ $teksRingkasan }}</textarea>
         </div>
         @elseif($bisaPilihCabang)
-        <p class="text-sm text-gray-500">Pilih cabang untuk melihat tutup kasir.</p>
+        <p class="text-sm text-gray-500">Pilih cabang untuk melihat transaksi harian.</p>
         @endif
     </div>
 

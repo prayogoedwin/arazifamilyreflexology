@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tutup Kasir {{ $ringkasan['cabang']->name }}</title>
+    <title>Transaksi Harian {{ $ringkasan['cabang']->name }}</title>
     <style>
         html, body { background: #fff; color: #111; color-scheme: light; }
         body { font-family: Arial, sans-serif; margin: 24px; }
@@ -22,7 +22,7 @@
         <button type="button" onclick="window.print()">Cetak</button>
     </div>
 
-    <h1>Tutup Kasir {{ $ringkasan['cabang']->name }}</h1>
+    <h1>Transaksi Harian {{ $ringkasan['cabang']->name }}</h1>
     <p>{{ \Carbon\Carbon::parse($ringkasan['tanggal'])->format('d F Y') }}</p>
 
     <table>
