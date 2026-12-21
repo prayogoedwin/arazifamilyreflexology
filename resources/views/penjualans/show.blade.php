@@ -195,7 +195,7 @@
             </div>
 
             {{-- Status Pembayaran --}}
-            <div class="mt-8">
+            <div id="pembayaran" class="mt-8">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
                         Status Pembayaran
@@ -373,6 +373,10 @@
         @if ($errors->has('nominal') || $errors->has('metode') || old('nominal') || old('metode'))
         openModalPembayaran();
         @endif
+
+        if (window.location.hash === '#pembayaran') {
+            document.getElementById('pembayaran')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     </script>
 
 

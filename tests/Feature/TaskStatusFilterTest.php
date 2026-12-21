@@ -57,6 +57,21 @@ class TaskStatusFilterTest extends TestCase
         $this->assertStringContainsString('In Progress', $progressRow['status_order']);
         $this->assertStringContainsString('Lunas', $progressRow['status_bayar']);
         $this->assertStringNotContainsString('Belum Lunas', $progressRow['status_bayar']);
+        $this->assertStringContainsString(route('penjualans.show', $booking).'#pembayaran', $bookingRow['status_bayar']);
+        $this->assertStringContainsString('target="_blank"', $bookingRow['status_bayar']);
+        $this->assertStringContainsString(route('penjualans.show', $progress).'#pembayaran', $progressRow['status_bayar']);
+    }
+
+    public function test_order_show_page_has_payment_section_anchor(): void
+    {
+        [$user, $cabang] = $this->makeViewer();
+        $this->actingAs($user);
+        $order = $this->makeOrder($user, $cabang, 'booking', 50000);
+
+        $this->get(route('penjualans.show', $order))
+            ->assertOk()
+            ->assertSee('id="pembayaran"', false)
+            ->assertSee('Status Pembayaran');
     }
 
     public function test_task_table_filters_by_status_and_payment(): void
@@ -121,7 +136,7 @@ class TaskStatusFilterTest extends TestCase
     {
         $user = User::factory()->create();
         $role = Role::create(['name' => 'admin']);
-        foreach (['view-tasks', 'show-tasks'] as $permissionName) {
+        foreach (['view-tasks', 'show-tasks', 'show-penjualans'] as $permissionName) {
             $permission = Permission::query()->firstOrCreate(['name' => $permissionName]);
             $role->permissions()->attach($permission->id);
         }

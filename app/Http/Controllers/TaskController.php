@@ -446,8 +446,15 @@ class TaskController extends Controller
         $class = $lunas
             ? 'bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300'
             : 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300';
+        $badge = '<span class="inline-flex whitespace-nowrap px-3 py-1 text-xs font-bold rounded-full '.$class.'">'.$label.'</span>';
 
-        return '<span class="inline-flex whitespace-nowrap px-3 py-1 text-xs font-bold rounded-full '.$class.'">'.$label.'</span>';
+        if (! auth()->user()?->hasPermission('show-penjualans')) {
+            return $badge;
+        }
+
+        $url = e(route('penjualans.show', $task->penjualan).'#pembayaran');
+
+        return '<a href="'.$url.'" target="_blank" rel="noopener noreferrer" class="cursor-pointer">'.$badge.'</a>';
     }
 
     private function formatRentang(Carbon $start, Carbon $end): string
