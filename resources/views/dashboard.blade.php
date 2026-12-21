@@ -205,6 +205,42 @@
         </div>
 
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+            <h2 class="px-4 pt-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Jadwal Hari Ini</h2>
+            <div class="p-4 overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                    <thead class="bg-gray-50 dark:bg-gray-900">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mulai</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Selesai</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Ruang</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Terapis</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Order</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+                        @forelse($jadwal as $item)
+                        <tr>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100 whitespace-nowrap">{{ $item->start_at?->format('H:i') ?? '-' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100 whitespace-nowrap">{{ $item->end_at?->format('H:i') ?? '-' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $item->ruangs->pluck('name')->implode(', ') ?: 'Belum ada ruang' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $item->terapis->pluck('name')->implode(', ') ?: 'Belum ada terapis' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">
+                                <a href="{{ route('tasks.edit', $item) }}" class="text-blue-600 dark:text-blue-400 hover:underline">{{ $item->title }}</a>
+                            </td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $item->penjualan?->status ?? '-' }}</td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 text-sm text-gray-500">Belum ada jadwal.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <h2 class="px-4 pt-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Statistik Ruang</h2>
             <div class="p-4 overflow-x-auto">
                 <table id="ruang_table" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -260,10 +296,9 @@
                         <tr>
 
                             <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Nama</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Booking</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Progress</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Complete</th>
-                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Cancel</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Mulai</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Selesai</th>
                         </tr>
                     </thead>
                 </table>
@@ -700,12 +735,16 @@
                 {
                     data: 'mulai',
                     name: 'mulai',
-                    defaultContent: '-'
+                    defaultContent: '-',
+                    orderable: false,
+                    searchable: false
                 },
                 {
                     data: 'selesai',
                     name: 'selesai',
-                    defaultContent: '-'
+                    defaultContent: '-',
+                    orderable: false,
+                    searchable: false
                 }
             ]
 
@@ -744,24 +783,25 @@
                     defaultContent: '-'
                 },
                 {
-                    data: 'booking',
-                    name: 'booking',
-                    defaultContent: '-'
+                    data: 'status',
+                    name: 'status',
+                    defaultContent: '-',
+                    orderable: false,
+                    searchable: false
                 },
                 {
-                    data: 'progress',
-                    name: 'progress',
-                    defaultContent: '-'
+                    data: 'mulai',
+                    name: 'mulai',
+                    defaultContent: '-',
+                    orderable: false,
+                    searchable: false
                 },
                 {
-                    data: 'completed',
-                    name: 'completed',
-                    defaultContent: '-'
-                },
-                {
-                    data: 'cancelled',
-                    name: 'cancelled',
-                    defaultContent: '-'
+                    data: 'selesai',
+                    name: 'selesai',
+                    defaultContent: '-',
+                    orderable: false,
+                    searchable: false
                 }
             ];
 

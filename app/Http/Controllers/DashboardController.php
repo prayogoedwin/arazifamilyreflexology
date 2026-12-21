@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Cabang;
 use App\Models\Penjualan\Penjualan;
 use App\Models\Ruang;
+use App\Models\Task;
 use App\Models\Terapis;
 use App\Support\CabangScope;
 use Carbon\Carbon;
@@ -45,6 +46,20 @@ class DashboardController extends Controller
         $countProgress = (clone $orders)->where('status', 'in_progress')->count();
         $countBooking = (clone $orders)->where('status', 'booking')->count();
 
+        $dayStart = Carbon::parse($selectedDate)->startOfDay();
+        $dayEnd = Carbon::parse($selectedDate)->endOfDay();
+        $jadwal = Task::query()
+            ->with(['ruangs:id,name', 'terapis:id,name', 'penjualan:id,status,no_invoice'])
+            ->where('start_at', '<=', $dayEnd)
+            ->where('end_at', '>=', $dayStart)
+            ->where(function ($statusQuery) {
+                $statusQuery->whereNull('penjualan_id')
+                    ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
+            })
+            ->when($selectedCabangId, fn ($query) => $query->where('cabang_id', $selectedCabangId))
+            ->orderBy('start_at')
+            ->get();
+
         return view('dashboard', compact(
             'totalOrders',
             'countComplete',
@@ -55,7 +70,8 @@ class DashboardController extends Controller
             'cabangs',
             'selectedCabangId',
             'selectedCabangNama',
-            'bisaPilihCabang'
+            'bisaPilihCabang',
+            'jadwal'
         ));
     }
 
@@ -85,22 +101,10 @@ class DashboardController extends Controller
         }
 
         return DataTables::of($query)
-            ->addColumn('status', function ($row) use ($now, $isToday) {
-                $current = $this->currentRoomTask($row, $now, $isToday);
-
-                if ($current) {
-                    return 'busy';
-                }
-
-                return $row->tasks->isNotEmpty() ? 'booked' : 'available';
-            })
-            ->addColumn('mulai', function ($row) use ($now, $isToday) {
-                return $this->shownRoomTask($row, $now, $isToday)?->start_at?->format('Y-m-d H:i') ?? '-';
-            })
-            ->addColumn('selesai', function ($row) use ($now, $isToday) {
-                return $this->shownRoomTask($row, $now, $isToday)?->end_at?->format('Y-m-d H:i') ?? '-';
-            })
-            ->rawColumns(['status', 'mulai', 'selesai'])
+            ->addColumn('status', fn ($row) => $this->scheduleStatus($row->tasks, $now, $isToday))
+            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
+            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
+            ->rawColumns(['mulai', 'selesai'])
             ->make(true);
     }
 
@@ -110,17 +114,18 @@ class DashboardController extends Controller
         $date = $request->input('tanggal', now()->toDateString());
         $dayStart = Carbon::parse($date)->startOfDay();
         $dayEnd = Carbon::parse($date)->endOfDay();
+        $now = now();
+        $isToday = $dayStart->isSameDay($now);
 
-        $dayTask = function ($taskQuery) use ($dayStart, $dayEnd) {
-            $taskQuery->where('start_at', '<=', $dayEnd)->where('end_at', '>=', $dayStart);
-        };
-
-        $query = Terapis::query()->withCount([
-            'tasks as booking_count' => fn ($taskQuery) => $dayTask($taskQuery)->whereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', 'booking')),
-            'tasks as progress_count' => fn ($taskQuery) => $dayTask($taskQuery)->whereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', 'in_progress')),
-            'tasks as completed_count' => fn ($taskQuery) => $dayTask($taskQuery)->whereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', 'completed')),
-            'tasks as cancelled_count' => fn ($taskQuery) => $dayTask($taskQuery)->whereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', 'cancelled')),
-        ]);
+        $query = Terapis::query()->with(['tasks' => function ($taskQuery) use ($dayStart, $dayEnd) {
+            $taskQuery->where('start_at', '<=', $dayEnd)
+                ->where('end_at', '>=', $dayStart)
+                ->where(function ($statusQuery) {
+                    $statusQuery->whereNull('penjualan_id')
+                        ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
+                })
+                ->orderBy('start_at');
+        }]);
 
         if ($cabangId) {
             $query->where('cabang_id', $cabangId);
@@ -129,38 +134,34 @@ class DashboardController extends Controller
         }
 
         return DataTables::of($query)
-            ->addColumn('booking', fn ($row) => $row->booking_count)
-            ->addColumn('progress', fn ($row) => $row->progress_count)
-            ->addColumn('completed', fn ($row) => $row->completed_count)
-            ->addColumn('cancelled', fn ($row) => $row->cancelled_count)
+            ->addColumn('status', fn ($row) => $this->scheduleStatus($row->tasks, $now, $isToday))
+            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
+            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
+            ->rawColumns(['mulai', 'selesai'])
             ->make(true);
     }
 
-    private function currentRoomTask(Ruang $row, Carbon $now, bool $isToday)
+    private function scheduleStatus($tasks, Carbon $now, bool $isToday): string
     {
-        if (! $isToday) {
-            return null;
+        if ($tasks->isEmpty()) {
+            return 'available';
         }
 
-        return $row->tasks->first(fn ($task) => $task->start_at <= $now && $task->end_at >= $now);
+        if ($isToday && $tasks->contains(fn ($task) => $task->start_at <= $now && $task->end_at >= $now)) {
+            return 'busy';
+        }
+
+        return 'booked';
     }
 
-    private function shownRoomTask(Ruang $row, Carbon $now, bool $isToday)
+    private function scheduleTimes($tasks, string $field): string
     {
-        $current = $this->currentRoomTask($row, $now, $isToday);
-
-        if ($current) {
-            return $current;
+        if ($tasks->isEmpty()) {
+            return '-';
         }
 
-        if ($isToday) {
-            $upcoming = $row->tasks->first(fn ($task) => $task->start_at > $now);
-
-            if ($upcoming) {
-                return $upcoming;
-            }
-        }
-
-        return $row->tasks->first();
+        return $tasks
+            ->map(fn ($task) => e($task->{$field}?->format('H:i') ?? '-'))
+            ->implode('<br>');
     }
 }

@@ -108,6 +108,49 @@ class DashboardScheduleTest extends TestCase
             ->assertDontSee('Semua Cabang');
     }
 
+    public function test_therapist_table_counts_bookings_for_the_selected_date(): void
+    {
+        [$kasir, $cabangA] = $this->makeBranchUsers();
+        $this->actingAs($kasir);
+        $terapis = $this->makeTerapis($kasir, $cabangA, 'Hulk');
+        $booking = $this->makeBooking($kasir, $cabangA, 'booking', '2026-12-21 20:00:00', '2026-12-21 21:30:00');
+        $task = Task::create([
+            'title' => 'Booking terapis',
+            'penjualan_id' => $booking->id,
+            'cabang_id' => $cabangA->id,
+            'start_at' => '2026-12-21 20:00:00',
+            'end_at' => '2026-12-21 21:30:00',
+            'created_by' => $kasir->id,
+        ]);
+        $task->terapis()->sync([$terapis->id]);
+
+        $this->travelTo('2026-12-21 19:30:00');
+
+        $row = collect($this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabangA->id])
+            ->getJson(route('dashboard.terapis-table', [
+                'tanggal' => '2026-12-21',
+                'cabangId' => $cabangA->id,
+            ]), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertOk()
+            ->json('data'))->firstWhere('id', $terapis->id);
+
+        $this->assertSame('booked', $row['status']);
+        $this->assertSame('20:00', $row['mulai']);
+        $this->assertSame('21:30', $row['selesai']);
+
+        $this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabangA->id])
+            ->get(route('dashboard', ['tanggal' => '2026-12-21']))
+            ->assertOk()
+            ->assertSee('Hulk')
+            ->assertSee('20:00')
+            ->assertSee('21:30')
+            ->assertSee('Belum ada ruang');
+    }
+
     public function test_room_table_shows_upcoming_booking_on_selected_date(): void
     {
         [$kasir, $cabangA] = $this->makeBranchUsers();
@@ -137,8 +180,8 @@ class DashboardScheduleTest extends TestCase
             ->json('data'))->firstWhere('id', $room->id);
 
         $this->assertSame('booked', $row['status']);
-        $this->assertSame('2026-12-21 20:00', $row['mulai']);
-        $this->assertSame('2026-12-21 21:30', $row['selesai']);
+        $this->assertSame('20:00', $row['mulai']);
+        $this->assertSame('21:30', $row['selesai']);
     }
 
     /**
