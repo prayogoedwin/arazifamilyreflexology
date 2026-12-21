@@ -2,29 +2,31 @@
 
 namespace App\Models\Pelanggan;
 
-use App\Models\Master\KabKota;
-use App\Models\User;
-use App\Models\Pelanggan\Pelanggan;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class PelangganPoin extends Model
 {
     use SoftDeletes;
+
     protected $table = 'pelanggan_poins';
+
     protected $fillable = [
         'pelanggan_id',
+        'penjualan_id',
         'poin',
         'tanggal_dapat',
+        'keterangan',
         'created_by',
         'updated_by',
-        'deleted_by'
+        'deleted_by',
     ];
 
     protected $casts = [
         'poin' => 'integer',
         'tanggal_dapat' => 'datetime',
-        'pelanggan_id' => 'integer'
+        'pelanggan_id' => 'integer',
+        'penjualan_id' => 'integer',
     ];
 
     protected static function booted()
@@ -36,14 +38,11 @@ class PelangganPoin extends Model
             }
         });
 
-
         static::updating(function ($model) {
             if (auth()->check()) {
                 $model->updated_by = auth()->id();
             }
         });
-        
-
 
         static::deleting(function ($model) {
             if (auth()->check()) {
@@ -70,7 +69,7 @@ class PelangganPoin extends Model
                     'type' => 'select',
                     'validation' => 'nullable|exists:pelanggans,id',
                     'label' => 'Pelanggan',
-                    'options' => \App\Models\Pelanggan\Pelanggan::all()->pluck('name', 'id')->toArray(),
+                    'options' => Pelanggan::all()->pluck('name', 'id')->toArray(),
                     'required' => false,
                     'inTable' => true,
                     'inCreateForm' => true,
@@ -103,23 +102,34 @@ class PelangganPoin extends Model
                     'inEditForm' => true,
                     'inShowPage' => true,
                 ],
-                
-                
-                
-            ]
+                [
+                    'name' => 'keterangan',
+                    'data' => 'keterangan',
+                    'display_value' => 'keterangan',
+                    'type' => 'string',
+                    'validation' => 'nullable|string|max:255',
+                    'label' => 'Keterangan',
+                    'required' => false,
+                    'inTable' => true,
+                    'inCreateForm' => true,
+                    'inEditForm' => true,
+                    'inShowPage' => true,
+                ],
+
+            ],
         ];
     }
 
-    //untuk keluaran api
+    // untuk keluaran api
     public function transformed()
     {
-        
+
         return [
             'id' => $this->id,
             'pelanggan_id' => $this->pelanggan_id,
             'poin' => $this->poin,
             'tanggal_dapat' => $this->tanggal_dapat,
-            
+
         ];
     }
 
@@ -128,7 +138,6 @@ class PelangganPoin extends Model
         return $this->belongsTo(Pelanggan::class);
     }
 
-
     public function getValidationRules(): array
     {
         $structure = $this->structure();
@@ -136,7 +145,7 @@ class PelangganPoin extends Model
         $rules = [];
 
         foreach ($structure['columns'] as $column) {
-            if (!empty($column['validation'])) {
+            if (! empty($column['validation'])) {
                 $rules[$column['name']] = $column['validation'];
             }
         }

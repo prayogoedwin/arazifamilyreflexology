@@ -25,6 +25,9 @@ class Penjualan extends Model
         'diskon_tipe',
         'diskon_nilai',
         'diskon_nominal',
+        'poin_digunakan',
+        'nilai_poin',
+        'poin_nominal',
         'status',
         'start_at',
         'end_at',
@@ -33,12 +36,20 @@ class Penjualan extends Model
         'deleted_by',
     ];
 
+    protected $attributes = [
+        'poin_digunakan' => 0,
+        'poin_nominal' => 0,
+    ];
+
     protected $casts = [
         'cabang_id' => 'integer',
         'pelanggan_id' => 'integer',
         'diskon_id' => 'integer',
         'diskon_nilai' => 'float',
         'diskon_nominal' => 'float',
+        'poin_digunakan' => 'integer',
+        'nilai_poin' => 'float',
+        'poin_nominal' => 'float',
 
         'start_at' => 'datetime',
         'end_at' => 'datetime',
@@ -246,7 +257,10 @@ class Penjualan extends Model
 
     public function totalHarga()
     {
-        return max($this->subtotalHarga() - (float) ($this->diskon_nominal ?? 0), 0);
+        return max(
+            $this->subtotalHarga() - (float) ($this->diskon_nominal ?? 0) - (float) ($this->poin_nominal ?? 0),
+            0
+        );
     }
 
     public function labelDiskon(): string

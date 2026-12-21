@@ -296,6 +296,60 @@
 
         get totalSetelahDiskon() {
             return Math.max(this.grandTotal - this.potongan, 0);
+        },
+
+        poinMap: @js($poinPelanggan ?? []),
+        nilaiPoin: @js((int) ($nilaiPoin ?? 1000)),
+        pelangganId: @js((string) old('pelanggan_id', '')),
+        poinDimiliki: 0,
+        poinDigunakan: @js((int) old('poin_digunakan', 0)),
+
+        init() {
+            this.syncPelanggan();
+            const el = document.getElementById('pelanggan_id');
+            if (!el) {
+                return;
+            }
+
+            el.addEventListener('change', () => this.syncPelanggan());
+            setTimeout(() => this.syncPelanggan(), 0);
+            this.$watch('maxPoin', () => this.clampPoin());
+        },
+
+        syncPelanggan() {
+            const el = document.getElementById('pelanggan_id');
+            this.pelangganId = el ? String(el.value || '') : '';
+            this.poinDimiliki = Number(this.poinMap[this.pelangganId] || 0);
+            this.clampPoin();
+        },
+
+        get maxPoin() {
+            if (!this.pelangganId || this.nilaiPoin <= 0) {
+                return 0;
+            }
+
+            const byBill = Math.floor(this.totalSetelahDiskon / this.nilaiPoin);
+
+            return Math.max(Math.min(this.poinDimiliki, byBill), 0);
+        },
+
+        clampPoin() {
+            let used = Number(this.poinDigunakan) || 0;
+            if (used < 0) {
+                used = 0;
+            }
+            if (used > this.maxPoin) {
+                used = this.maxPoin;
+            }
+            this.poinDigunakan = used;
+        },
+
+        get potonganPoin() {
+            return (Number(this.poinDigunakan) || 0) * this.nilaiPoin;
+        },
+
+        get totalAkhir() {
+            return Math.max(this.totalSetelahDiskon - this.potonganPoin, 0);
         }
     }"
                     class="mb-6">
@@ -389,12 +443,21 @@
                                     </td>
                                     <td></td>
                                 </tr>
+                                <tr x-show="potonganPoin > 0">
+                                    <td colspan="2" class="p-3 text-right font-semibold">
+                                        Poin
+                                    </td>
+                                    <td class="p-3 font-bold text-blue-600">
+                                        - <span x-text="formatNumber(potonganPoin)"></span>
+                                    </td>
+                                    <td></td>
+                                </tr>
                                 <tr>
                                     <td colspan="2" class="p-3 text-right font-semibold">
                                         Total
                                     </td>
                                     <td class="p-3 font-bold text-blue-600">
-                                        <span x-text="formatNumber(totalSetelahDiskon)"></span>
+                                        <span x-text="formatNumber(totalAkhir)"></span>
                                     </td>
                                     <td></td>
                                 </tr>
@@ -464,6 +527,31 @@
                             x-model="diskonId" />
                         <p class="mt-1 text-sm text-gray-500">Hanya diskon aktif yang bisa dipilih.</p>
                     </div>
+
+                    <div class="mb-4" x-show="pelangganId">
+                        <label for="poin_digunakan" class="block ml-1 text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Poin digunakan
+                        </label>
+                        <p class="mb-2 text-sm text-gray-600 dark:text-gray-300">
+                            Poin dimiliki: <span class="font-semibold" x-text="poinDimiliki"></span>.
+                            Maksimal bisa dipakai: <span class="font-semibold" x-text="maxPoin"></span>.
+                            1 poin = Rp <span x-text="formatNumber(nilaiPoin)"></span>.
+                        </p>
+                        <input
+                            id="poin_digunakan"
+                            name="poin_digunakan"
+                            type="number"
+                            min="0"
+                            step="1"
+                            :max="maxPoin"
+                            x-model.number="poinDigunakan"
+                            @input="clampPoin()"
+                            class="w-full px-4 py-1.5 rounded-lg text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        @error('poin_digunakan')
+                        <span class="text-red-500 text-sm">{{ $message }}</span>
+                        @enderror
+                    </div>
+                    <input type="hidden" name="poin_digunakan" value="0" x-bind:disabled="!!pelangganId">
                 </div>
 
                 <!-- pembayaran pertama bisa langsung lunas atau sebagian dulu -->

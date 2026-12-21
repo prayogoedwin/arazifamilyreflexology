@@ -76,7 +76,7 @@ class PelangganController extends Controller
             }
         }
         $structure = $object->structure();
-        $data = $object;
+        $data = $object->load(['pelangganPoin' => fn ($query) => $query->latest('tanggal_dapat')->latest('id')]);
 
         return view('pelanggans.show', array_merge($structure, ['data' => $data]));
     }

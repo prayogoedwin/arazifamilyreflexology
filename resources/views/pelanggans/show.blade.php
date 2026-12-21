@@ -117,6 +117,34 @@
             </div>
 
             <div class="mb-6">
+                <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-4">Riwayat Poin</h3>
+                <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
+                    <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                        <thead class="bg-gray-50 dark:bg-gray-900">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Tanggal</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Poin</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-gray-700">
+                            @forelse($data->pelangganPoin as $riwayatPoin)
+                            <tr>
+                                <td class="px-4 py-3 text-gray-900 dark:text-gray-100">{{ $riwayatPoin->tanggal_dapat?->format('d/m/Y H:i') ?? '-' }}</td>
+                                <td class="px-4 py-3 font-semibold {{ $riwayatPoin->poin < 0 ? 'text-red-600' : 'text-green-600' }}">{{ $riwayatPoin->poin > 0 ? '+'.$riwayatPoin->poin : $riwayatPoin->poin }}</td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300">{{ $riwayatPoin->keterangan ?: ($riwayatPoin->poin < 0 ? 'Pemakaian poin' : 'Poin masuk') }}</td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td colspan="3" class="px-4 py-5 text-center text-gray-500">Belum ada riwayat poin.</td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mb-6">
                 <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-4">Riwayat Order</h3>
                 <div class="p-4 overflow-x-auto">
                     <table id="history-table" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
