@@ -122,6 +122,7 @@ Route::middleware(['auth'])->group(function () {
     // resource pelanggan
     Route::get('pelanggans', [PelangganController::class, 'index'])->name('pelanggans.index')->middleware('permission:view-pelanggans');
     Route::get('pelanggans/indexTable', [PelangganController::class, 'indexTable'])->name('pelanggans.indexTable')->middleware('permission:view-pelanggans');
+    Route::get('pelanggans/export', [PelangganController::class, 'export'])->name('pelanggans.export')->middleware('permission:download-pelanggans');
     Route::get('pelanggans/create', [PelangganController::class, 'create'])->name('pelanggans.create')->middleware('permission:create-pelanggans');
     Route::post('pelanggans', [PelangganController::class, 'store'])->name('pelanggans.store')->middleware('permission:create-pelanggans');
     Route::get('pelanggans/{object}', [PelangganController::class, 'show'])->name('pelanggans.show')->middleware('permission:show-pelanggans');

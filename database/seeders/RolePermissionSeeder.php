@@ -58,6 +58,7 @@ class RolePermissionSeeder extends Seeder
             'show-pelanggans',
             'create-pelanggans',
             'edit-pelanggans',
+            'download-pelanggans',
             'delete-pelanggans',
 
             // pelanggan poin permissions

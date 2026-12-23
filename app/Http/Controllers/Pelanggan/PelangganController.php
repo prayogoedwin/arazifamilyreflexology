@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Pelanggan;
 
+use App\Exports\PelangganExport;
 use App\Http\Controllers\Controller;
 use App\Models\Pelanggan\Pelanggan;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Yajra\DataTables\Facades\DataTables;
 
 class PelangganController extends Controller
@@ -24,6 +27,13 @@ class PelangganController extends Controller
         $structure = (new Pelanggan)->structure();
 
         return view('dynamiccrud.index', $structure);
+    }
+
+    public function export(): BinaryFileResponse
+    {
+        abort_unless(auth()->user()?->hasRoles(['super-admin', 'owner']), 403);
+
+        return Excel::download(new PelangganExport, 'pelanggan-'.now()->format('Y-m-d').'.xlsx');
     }
 
     public function indexTable(Request $request)
