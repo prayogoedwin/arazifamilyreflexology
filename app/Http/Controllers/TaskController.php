@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cabang;
 use App\Models\Ruang;
 use App\Models\Task;
 use App\Services\TaskAssignmentService;
@@ -176,8 +177,20 @@ class TaskController extends Controller
     public function index()
     {
         $structure = (new Task)->structure();
+        $user = auth()->user();
+        $canSelectCabang = $this->canSelectCabang($user);
+        $lockedCabangIds = $canSelectCabang ? [] : ($this->visibleCabangIds() ?? []);
 
-        return view('tasks.index', $structure);
+        return view('tasks.index', array_merge($structure, [
+            'tanggal' => now()->toDateString(),
+            'canSelectCabang' => $canSelectCabang,
+            'cabangs' => $canSelectCabang
+                ? Cabang::query()->orderBy('name')->get(['id', 'name'])
+                : collect(),
+            'lockedCabangNama' => $lockedCabangIds === []
+                ? null
+                : Cabang::query()->whereIn('id', $lockedCabangIds)->orderBy('name')->pluck('name')->implode(', '),
+        ]));
     }
 
     public function indexTable(Request $request)
@@ -202,6 +215,18 @@ class TaskController extends Controller
                 $objects->whereHas('penjualan', fn ($penjualan) => $penjualan->pembayaranLunas());
             } elseif ($pembayaran === 'belum_lunas') {
                 $objects->whereHas('penjualan', fn ($penjualan) => $penjualan->pembayaranBelumLunas());
+            }
+
+            $tanggal = $request->input('tanggal', now()->toDateString());
+            if (is_string($tanggal) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal) === 1) {
+                $objects->whereDate('start_at', $tanggal);
+            }
+
+            if ($this->canSelectCabang(auth()->user())) {
+                $cabangId = $request->input('cabang_id');
+                if (filled($cabangId)) {
+                    $objects->where('cabang_id', (int) $cabangId);
+                }
             }
 
             return DataTables::of($objects)
@@ -417,11 +442,16 @@ class TaskController extends Controller
         }
     }
 
+    private function canSelectCabang($user): bool
+    {
+        return $user && $user->hasRoles(['owner', 'admin', 'super-admin']);
+    }
+
     private function visibleCabangIds(): ?array
     {
         $user = auth()->user();
 
-        if (! $user || $user->hasRoles(['owner', 'admin', 'super-admin'])) {
+        if ($this->canSelectCabang($user)) {
             return null;
         }
 

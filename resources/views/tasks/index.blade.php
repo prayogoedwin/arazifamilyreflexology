@@ -45,7 +45,40 @@
 
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
         <div class="p-5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30">
-            <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-4">
+                <div class="flex-1">
+                    <label for="tanggal" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Tanggal
+                    </label>
+                    <input type="date" id="tanggal" name="tanggal" value="{{ $tanggal }}"
+                        class="block w-full px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-colors">
+                    <label class="mt-2 inline-flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
+                        <input type="checkbox" id="semua-tanggal" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        Semua tanggal
+                    </label>
+                </div>
+
+                @if ($canSelectCabang)
+                <div class="flex-1">
+                    <label for="cabang_id" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Cabang
+                    </label>
+                    <select id="cabang_id" name="cabang_id" class="block w-full px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-colors">
+                        <option value="">Semua Cabang</option>
+                        @foreach ($cabangs as $cabang)
+                        <option value="{{ $cabang->id }}">{{ $cabang->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                @elseif ($lockedCabangNama)
+                <div class="flex-1">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Cabang
+                    </label>
+                    <p class="px-3 py-2 text-sm font-medium text-gray-800 dark:text-gray-100">{{ $lockedCabangNama }}</p>
+                </div>
+                @endif
+
                 <div class="flex-1">
                     <label for="status" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
                         Status
@@ -71,7 +104,7 @@
                 </div>
             </div>
 
-            <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4">
                 <div class="flex items-center gap-2 pt-2 sm:pt-0">
                     <button type="button" onclick="tableReload()"
                         class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all cursor-pointer h-[38px]">
@@ -165,6 +198,8 @@
                     data: function(d) {
                         d.status = $('#status').val();
                         d.pembayaran = $('#pembayaran').val();
+                        d.tanggal = $('#semua-tanggal').is(':checked') ? 'semua' : $('#tanggal').val();
+                        d.cabang_id = $('#cabang_id').val() || '';
                     }
                 },
                 drawCallback: function() {
@@ -198,6 +233,10 @@
             $('#dynamic-table').DataTable().ajax.reload();
             document.getElementById('reset-filter-button').style.display = 'inline-flex';
         }
+
+        document.getElementById('semua-tanggal').addEventListener('change', function() {
+            document.getElementById('tanggal').disabled = this.checked;
+        });
 
         function tableRefresh() {
             $('#dynamic-table').DataTable().ajax.reload(null, false);

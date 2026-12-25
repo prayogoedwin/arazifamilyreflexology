@@ -29,6 +29,9 @@ class TaskStatusFilterTest extends TestCase
             ->assertSee('Status')
             ->assertSee('Pembayaran')
             ->assertSee('Semua Status')
+            ->assertSee('Tanggal')
+            ->assertSee('Semua tanggal')
+            ->assertSee('Semua Cabang')
             ->assertSee('Belum Lunas')
             ->assertSee('In Progress')
             ->assertSee('Sisa Waktu')
@@ -47,7 +50,7 @@ class TaskStatusFilterTest extends TestCase
         $bookingTask = $this->makeTask($user, $cabang, $booking, 'Booking task');
         $progressTask = $this->makeTask($user, $cabang, $progress, 'Progress task');
 
-        $rows = collect($this->getJson(route('tasks.indexTable'), [
+        $rows = collect($this->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertOk()->json('data'));
 
@@ -78,7 +81,7 @@ class TaskStatusFilterTest extends TestCase
         $progressTask = $this->makeTask($user, $cabang, $progress, 'Progress task');
         $completedTask = $this->makeTask($user, $cabang, $completed, 'Completed task');
 
-        $rows = collect($this->getJson(route('tasks.indexTable'), [
+        $rows = collect($this->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertOk()->json('data'));
 
@@ -101,7 +104,7 @@ class TaskStatusFilterTest extends TestCase
         $first->update(['keterangan' => 'Task untuk Order #'.$order->no_invoice]);
         $second->update(['keterangan' => 'Task untuk Order #'.$order->no_invoice]);
 
-        $rows = collect($this->getJson(route('tasks.indexTable'), [
+        $rows = collect($this->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertOk()->json('data'));
 
@@ -172,7 +175,7 @@ class TaskStatusFilterTest extends TestCase
      */
     private function taskIds(array $filters): array
     {
-        return collect($this->getJson(route('tasks.indexTable', $filters), [
+        return collect($this->getJson(route('tasks.indexTable', array_merge(['tanggal' => 'semua'], $filters)), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertOk()->json('data'))->pluck('id')->all();
     }

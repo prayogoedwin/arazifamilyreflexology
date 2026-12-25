@@ -134,7 +134,7 @@ class TaskAssignmentTest extends TestCase
             ->assertSee('Pembayaran')
             ->assertSee("[0, 'desc']", false);
 
-        $response = $this->getJson(route('tasks.indexTable'), [
+        $response = $this->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertOk();
 
@@ -167,7 +167,7 @@ class TaskAssignmentTest extends TestCase
         $task = $this->makeTask($user, $cabang, '2026-12-21 20:00:00', '2026-12-21 21:30:00');
         $task->terapis()->sync([$terapis->id]);
 
-        $response = $this->getJson(route('tasks.indexTable'), [
+        $response = $this->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->assertOk();
 
@@ -254,12 +254,12 @@ class TaskAssignmentTest extends TestCase
         $taskB = $this->makeTask($admin, $cabangB, '2026-12-21 10:00:00', '2026-12-21 11:00:00');
 
         $this->actingAs($kasir)
-            ->getJson(route('tasks.indexTable'), [
+            ->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
                 'X-Requested-With' => 'XMLHttpRequest',
             ])
             ->assertOk();
 
-        $visibleIds = collect($this->actingAs($kasir)->getJson(route('tasks.indexTable'), [
+        $visibleIds = collect($this->actingAs($kasir)->getJson(route('tasks.indexTable', ['tanggal' => 'semua']), [
             'X-Requested-With' => 'XMLHttpRequest',
         ])->json('data'))->pluck('id');
 
