@@ -135,11 +135,7 @@ class PelangganController extends Controller
 
     public function store(Request $request)
     {
-        // fix value on off dari checkbox
-        if ($request->has('is_member')) {
-            $request->merge(['is_member' => $request->input('is_member') ? true : false]);
-        }
-
+        
         $validatedData = $request->validate([
             ...$this->model->getValidationRules(),
         ]);
