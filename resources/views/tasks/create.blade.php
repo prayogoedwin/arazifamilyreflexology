@@ -165,60 +165,47 @@
                 <div
                     x-data="{
         items: [],
-        modal: false,
-        editingIndex: null,
+        showPicker: false,
+        search: '',
 
-        RuangData: @js($ruang_options ?? []),
+        options: @js(collect($ruang_options ?? [])->map(fn ($name, $id) => [
+            'id' => (string) $id,
+            'name' => $name,
+        ])->values()->all()),
 
-        form: {
-            id: '',
+        get filteredOptions() {
+            const q = this.search.trim().toLowerCase();
+            if (!q) {
+                return this.options;
+            }
+            return this.options.filter(opt => opt.name.toLowerCase().includes(q));
         },
 
-        resetForm() {
-            this.form = {
-                id: '',
-                name: '',
-            };
+        isSelected(id) {
+            return this.items.some(item => String(item.id) === String(id));
         },
 
         openCreate() {
-            this.editingIndex = null;
-            this.resetForm();
-            this.modal = true;
-        },
-
-        openEdit(index) {
-            this.editingIndex = index;
-            this.form = { ...this.items[index] };
-            this.modal = true;
-        },
-
-        selectRuang() {
-                const data = this.RuangData[this.form.id];
-
-                if (!data) {
-                    this.form.name = '';
-                    return;
-                }
-
-                this.form.name = data;
-            },
-
-        save() {
-            if (!this.form.id) {
-                alert('Silakan pilih Ruang.');
+            if (this.showPicker) {
+                this.closePicker();
                 return;
             }
+            this.search = '';
+            this.showPicker = true;
+            this.$nextTick(() => this.$refs.searchInput?.focus());
+        },
 
-            const item = { ...this.form };
+        closePicker() {
+            this.showPicker = false;
+            this.search = '';
+        },
 
-            if (this.editingIndex !== null) {
-                this.items.splice(this.editingIndex, 1, item);
-            } else {
-                this.items.push(item);
+        pickOption(opt) {
+            if (this.isSelected(opt.id)) {
+                return;
             }
-
-            this.modal = false;
+            this.items.push({ id: opt.id, name: opt.name });
+            this.closePicker();
         },
 
         remove(index) {
@@ -226,8 +213,6 @@
                 this.items.splice(index, 1);
             }
         },
-
-        
     }"
                     class="mb-6">
                     {{-- Header --}}
@@ -238,11 +223,13 @@
 
                         <button
                             type="button"
-                            @click="openCreate()"
+                            @click.stop="openCreate()"
                             class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm">
                             + Tambah Ruang
                         </button>
                     </div>
+
+                    @include('tasks._simple_picker', ['pickerTitle' => 'Pilih Ruang untuk Ditambahkan', 'searchPlaceholder' => 'Cari ruang...'])
 
                     {{-- Table --}}
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
@@ -294,120 +281,52 @@
 
                         </table>
                     </div>
-
-                    {{-- Modal --}}
-                    <div
-                        x-show="modal"
-                        x-cloak
-                        @keydown.escape.window="modal = false"
-                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div
-                            @click.outside="modal = false"
-                            class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3
-                                class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100"
-                                x-text="editingIndex !== null ? 'Edit Ruang' : 'Tambah Ruang'"></h3>
-
-                            {{-- Pilih Kasir --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Pilih Ruang
-                                </label>
-
-                                <select
-                                    x-model="form.ruang_id"
-                                    @change="selectRuang()"
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="">Pilih Ruang</option>
-
-                                    @foreach ($ruang_options as $key => $value)
-                                    <option value="{{ $key }}">
-                                        {{ $value }}
-                                    </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-
-
-
-                            {{-- Modal Actions --}}
-                            <div class="flex justify-end gap-3 mt-6">
-                                <button
-                                    type="button"
-                                    @click="modal = false"
-                                    class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">
-                                    Batal
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="save()"
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                                    Simpan
-                                </button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <div
                     x-data="{
         items: [],
-        modal: false,
-        editingIndex: null,
+        showPicker: false,
+        search: '',
 
-        data: @js($terapis_options ?? []),
+        options: @js(collect($terapis_options ?? [])->map(fn ($name, $id) => [
+            'id' => (string) $id,
+            'name' => $name,
+        ])->values()->all()),
 
-        form: {
-            id: '',
+        get filteredOptions() {
+            const q = this.search.trim().toLowerCase();
+            if (!q) {
+                return this.options;
+            }
+            return this.options.filter(opt => opt.name.toLowerCase().includes(q));
         },
 
-        resetForm() {
-            this.form = {
-                id: '',
-                name: '',
-            };
+        isSelected(id) {
+            return this.items.some(item => String(item.id) === String(id));
         },
 
         openCreate() {
-            this.editingIndex = null;
-            this.resetForm();
-            this.modal = true;
-        },
-
-        openEdit(index) {
-            this.editingIndex = index;
-            this.form = { ...this.items[index] };
-            this.modal = true;
-        },
-
-        selectTerapis() {
-                const data = this.data[this.form.id];
-
-                if (!data) {
-                    this.form.name = '';
-                    return;
-                }
-
-                this.form.name = data;
-            },
-
-        save() {
-            if (!this.form.id) {
-                alert('Silakan pilih Terapis.');
+            if (this.showPicker) {
+                this.closePicker();
                 return;
             }
+            this.search = '';
+            this.showPicker = true;
+            this.$nextTick(() => this.$refs.searchInput?.focus());
+        },
 
-            const item = { ...this.form };
+        closePicker() {
+            this.showPicker = false;
+            this.search = '';
+        },
 
-            if (this.editingIndex !== null) {
-                this.items.splice(this.editingIndex, 1, item);
-            } else {
-                this.items.push(item);
+        pickOption(opt) {
+            if (this.isSelected(opt.id)) {
+                return;
             }
-
-            this.modal = false;
+            this.items.push({ id: opt.id, name: opt.name });
+            this.closePicker();
         },
 
         remove(index) {
@@ -415,8 +334,6 @@
                 this.items.splice(index, 1);
             }
         },
-
-        
     }"
                     class="mb-6">
                     {{-- Header --}}
@@ -427,11 +344,13 @@
 
                         <button
                             type="button"
-                            @click="openCreate()"
+                            @click.stop="openCreate()"
                             class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm">
                             + Tambah Terapis
                         </button>
                     </div>
+
+                    @include('tasks._simple_picker', ['pickerTitle' => 'Pilih Terapis untuk Ditambahkan', 'searchPlaceholder' => 'Cari terapis...'])
 
                     {{-- Table --}}
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
@@ -482,61 +401,6 @@
 
 
                         </table>
-                    </div>
-
-                    {{-- Modal --}}
-                    <div
-                        x-show="modal"
-                        x-cloak
-                        @keydown.escape.window="modal = false"
-                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div
-                            @click.outside="modal = false"
-                            class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3
-                                class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100"
-                                x-text="editingIndex !== null ? 'Edit Terapis' : 'Tambah Terapis'"></h3>
-
-                            {{-- Pilih Kasir --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Pilih Terapis
-                                </label>
-
-                                <select
-                                    x-model="form.id"
-                                    @change="selectTerapis()"
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="">Pilih Terapis</option>
-
-                                    @foreach ($terapis_options as $key => $value)
-                                    <option value="{{ $key }}">
-                                        {{ $value }}
-                                    </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-
-
-
-                            {{-- Modal Actions --}}
-                            <div class="flex justify-end gap-3 mt-6">
-                                <button
-                                    type="button"
-                                    @click="modal = false"
-                                    class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">
-                                    Batal
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="save()"
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                                    Simpan
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
 

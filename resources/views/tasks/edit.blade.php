@@ -181,10 +181,50 @@
 
                         <button
                             type="button"
-                            @click="openRoomModal()"
+                            @click.stop="toggleRoomPicker()"
                             class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm">
                             + Tambah Ruang
                         </button>
+                    </div>
+
+                    {{-- Inline Ruang Picker --}}
+                    <div
+                        x-show="showRoomPicker"
+                        x-cloak
+                        @keydown.escape.window="closeRoomPicker()"
+                        @click.outside="closeRoomPicker()"
+                        class="mb-4 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-800 shadow-lg overflow-hidden">
+                        <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-blue-50 dark:bg-gray-700/70 border-b border-blue-100 dark:border-gray-700">
+                            <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">Pilih Ruang untuk Ditambahkan</span>
+                            <button type="button" @click="closeRoomPicker()" class="text-xs text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white">Tutup</button>
+                        </div>
+                        <div class="p-3 border-b dark:border-gray-700">
+                            <input
+                                type="text"
+                                x-ref="roomSearchInput"
+                                x-model="roomSearch"
+                                placeholder="Cari ruang..."
+                                class="w-full px-3 py-2 text-sm rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="max-h-64 overflow-y-auto divide-y dark:divide-gray-700">
+                            <template x-for="room in filteredRooms" :key="room.id">
+                                <button
+                                    type="button"
+                                    @click="pickRoom(room)"
+                                    :disabled="room.busy || isRoomSelected(room.id)"
+                                    :class="(room.busy || isRoomSelected(room.id))
+                                        ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-gray-800 text-gray-400'
+                                        : 'hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-800 dark:text-gray-100 cursor-pointer'"
+                                    class="w-full px-4 py-2.5 text-left flex items-center justify-between gap-4 text-sm transition-colors">
+                                    <span x-text="roomLabel(room)" class="font-medium"></span>
+                                    <span x-show="isRoomSelected(room.id)" class="text-xs text-gray-400">Sudah dipilih</span>
+                                </button>
+                            </template>
+                            <div x-show="filteredRooms.length === 0" class="px-4 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                                Ruang tidak ditemukan.
+                            </div>
+                        </div>
+                        <p class="px-4 py-2 text-xs text-gray-500 border-t dark:border-gray-700">Ruang yang terpakai pada jam task ini tidak bisa dipilih.</p>
                     </div>
 
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
@@ -214,37 +254,6 @@
                             </tbody>
                         </table>
                     </div>
-
-                    <div
-                        x-show="roomModal"
-                        x-cloak
-                        @keydown.escape.window="roomModal = false"
-                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div
-                            @click.outside="roomModal = false"
-                            class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3 class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100">Tambah Ruang</h3>
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">Pilih Ruang</label>
-                                <select
-                                    x-model="roomFormId"
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="">Pilih Ruang</option>
-                                    <template x-for="room in rooms" :key="room.id">
-                                        <option
-                                            :value="room.id"
-                                            :disabled="room.busy || selectedRooms.some(item => Number(item.id) === Number(room.id))"
-                                            x-text="roomLabel(room)"></option>
-                                    </template>
-                                </select>
-                                <p class="mt-2 text-xs text-gray-500">Ruang yang terpakai pada jam task ini tidak bisa dipilih.</p>
-                            </div>
-                            <div class="flex justify-end gap-3 mt-6">
-                                <button type="button" @click="roomModal = false" class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">Batal</button>
-                                <button type="button" @click="saveRoom()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Simpan</button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <div>
@@ -257,7 +266,7 @@
                             </label>
                             <button
                                 type="button"
-                                @click="openTherapistModal()"
+                                @click.stop="toggleTherapistPicker()"
                                 class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm"
                                 :disabled="rotate">
                                 + Tambah Terapis
@@ -265,6 +274,45 @@
                         </div>
                     </div>
                     <p class="mb-3 text-xs text-gray-500">Pilih manual, atau centang Rotasikan agar sistem memilih terapis secara rata di cabang ini pada hari tersebut. Terapis yang sudah bertugas di jam yang sama akan dinonaktifkan.</p>
+
+                    {{-- Inline Terapis Picker --}}
+                    <div
+                        x-show="showTherapistPicker"
+                        x-cloak
+                        @keydown.escape.window="closeTherapistPicker()"
+                        @click.outside="closeTherapistPicker()"
+                        class="mb-4 rounded-lg border border-blue-200 dark:border-blue-800 bg-white dark:bg-gray-800 shadow-lg overflow-hidden">
+                        <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-blue-50 dark:bg-gray-700/70 border-b border-blue-100 dark:border-gray-700">
+                            <span class="text-sm font-semibold text-gray-800 dark:text-gray-100">Pilih Terapis untuk Ditambahkan</span>
+                            <button type="button" @click="closeTherapistPicker()" class="text-xs text-gray-500 hover:text-gray-800 dark:text-gray-300 dark:hover:text-white">Tutup</button>
+                        </div>
+                        <div class="p-3 border-b dark:border-gray-700">
+                            <input
+                                type="text"
+                                x-ref="therapistSearchInput"
+                                x-model="therapistSearch"
+                                placeholder="Cari terapis..."
+                                class="w-full px-3 py-2 text-sm rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="max-h-64 overflow-y-auto divide-y dark:divide-gray-700">
+                            <template x-for="therapist in filteredTherapists" :key="therapist.id">
+                                <button
+                                    type="button"
+                                    @click="pickTherapist(therapist)"
+                                    :disabled="therapist.busy || isTherapistSelected(therapist.id)"
+                                    :class="(therapist.busy || isTherapistSelected(therapist.id))
+                                        ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-gray-800 text-gray-400'
+                                        : 'hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-800 dark:text-gray-100 cursor-pointer'"
+                                    class="w-full px-4 py-2.5 text-left flex items-center justify-between gap-4 text-sm transition-colors">
+                                    <span x-text="therapistLabel(therapist)" class="font-medium"></span>
+                                    <span x-show="isTherapistSelected(therapist.id)" class="text-xs text-gray-400">Sudah dipilih</span>
+                                </button>
+                            </template>
+                            <div x-show="filteredTherapists.length === 0" class="px-4 py-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                                Terapis tidak ditemukan.
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
                         <table class="w-full text-sm">
@@ -294,36 +342,6 @@
                         </table>
                     </div>
                     <p x-show="rotateMessage" class="mt-2 text-sm text-amber-600" x-text="rotateMessage"></p>
-
-                    <div
-                        x-show="therapistModal"
-                        x-cloak
-                        @keydown.escape.window="therapistModal = false"
-                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div
-                            @click.outside="therapistModal = false"
-                            class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3 class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100">Tambah Terapis</h3>
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">Pilih Terapis</label>
-                                <select
-                                    x-model="therapistFormId"
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="">Pilih Terapis</option>
-                                    <template x-for="therapist in therapists" :key="therapist.id">
-                                        <option
-                                            :value="therapist.id"
-                                            :disabled="therapist.busy || selectedTherapists.some(item => Number(item.id) === Number(therapist.id))"
-                                            x-text="therapistLabel(therapist)"></option>
-                                    </template>
-                                </select>
-                            </div>
-                            <div class="flex justify-end gap-3 mt-6">
-                                <button type="button" @click="therapistModal = false" class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">Batal</button>
-                                <button type="button" @click="saveTherapist()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">Simpan</button>
-                            </div>
-                        </div>
-                    </div>
                 </div>
                 </div>
 
@@ -346,10 +364,10 @@
                 therapists: config.therapists || [],
                 selectedRooms: config.selectedRooms || [],
                 selectedTherapists: config.selectedTherapists || [],
-                roomModal: false,
-                therapistModal: false,
-                roomFormId: '',
-                therapistFormId: '',
+                showRoomPicker: false,
+                showTherapistPicker: false,
+                roomSearch: '',
+                therapistSearch: '',
                 rotate: false,
                 rotateMessage: '',
                 rotatedTherapists: [],
@@ -419,23 +437,51 @@
                     return this.therapists.some((therapist) => Number(therapist.id) === Number(id) && therapist.busy);
                 },
 
-                openRoomModal() {
-                    this.roomFormId = '';
-                    this.roomModal = true;
+                get filteredRooms() {
+                    const q = this.roomSearch.trim().toLowerCase();
+                    if (!q) {
+                        return this.rooms;
+                    }
+                    return this.rooms.filter((room) => String(room.name || '').toLowerCase().includes(q));
                 },
 
-                saveRoom() {
-                    const room = this.rooms.find((item) => Number(item.id) === Number(this.roomFormId));
-                    if (!room) {
-                        alert('Silakan pilih Ruang.');
+                get filteredTherapists() {
+                    const q = this.therapistSearch.trim().toLowerCase();
+                    if (!q) {
+                        return this.therapists;
+                    }
+                    return this.therapists.filter((therapist) => String(therapist.name || '').toLowerCase().includes(q));
+                },
+
+                isRoomSelected(id) {
+                    return this.selectedRooms.some((item) => Number(item.id) === Number(id));
+                },
+
+                isTherapistSelected(id) {
+                    return this.selectedTherapists.some((item) => Number(item.id) === Number(id));
+                },
+
+                toggleRoomPicker() {
+                    if (this.showRoomPicker) {
+                        this.closeRoomPicker();
                         return;
                     }
-                    if (room.busy) {
-                        alert('Ruang ini terpakai pada jam tersebut.');
+                    this.roomSearch = '';
+                    this.showRoomPicker = true;
+                    this.$nextTick(() => this.$refs.roomSearchInput?.focus());
+                },
+
+                closeRoomPicker() {
+                    this.showRoomPicker = false;
+                    this.roomSearch = '';
+                },
+
+                pickRoom(room) {
+                    if (!room || room.busy || this.isRoomSelected(room.id)) {
                         return;
                     }
                     this.selectedRooms.push({ id: room.id, name: room.name });
-                    this.roomModal = false;
+                    this.closeRoomPicker();
                     this.refreshAvailability();
                 },
 
@@ -446,26 +492,30 @@
                     }
                 },
 
-                openTherapistModal() {
+                toggleTherapistPicker() {
                     if (this.rotate) {
                         return;
                     }
-                    this.therapistFormId = '';
-                    this.therapistModal = true;
-                },
-
-                saveTherapist() {
-                    const therapist = this.therapists.find((item) => Number(item.id) === Number(this.therapistFormId));
-                    if (!therapist) {
-                        alert('Silakan pilih Terapis.');
+                    if (this.showTherapistPicker) {
+                        this.closeTherapistPicker();
                         return;
                     }
-                    if (therapist.busy) {
-                        alert('Terapis ini sudah bertugas pada jam tersebut.');
+                    this.therapistSearch = '';
+                    this.showTherapistPicker = true;
+                    this.$nextTick(() => this.$refs.therapistSearchInput?.focus());
+                },
+
+                closeTherapistPicker() {
+                    this.showTherapistPicker = false;
+                    this.therapistSearch = '';
+                },
+
+                pickTherapist(therapist) {
+                    if (!therapist || therapist.busy || this.isTherapistSelected(therapist.id)) {
                         return;
                     }
                     this.selectedTherapists.push({ id: therapist.id, name: therapist.name });
-                    this.therapistModal = false;
+                    this.closeTherapistPicker();
                 },
 
                 removeTherapist(index) {

@@ -374,11 +374,11 @@
                     </p>
                     <div>
                         <x-forms.input :label="'Nominal Pembayaran'" :name="'nominal'" type="number"
-                            :value="old('nominal')" :required="false" />
+                            :value="old('nominal', (int) $penjualan->totalKekurangan())" :required="false" />
                     </div>
                     <div>
                         <x-forms.select :label="'Metode Pembayaran'" :name="'metode'"
-                            :options="['' => 'Pilih metode'] + \App\Models\Penjualan\PenjualanPembayaran::METODE"
+                            :options="\App\Models\Penjualan\PenjualanPembayaran::METODE"
                             :currentvalue="old('metode')" />
                     </div>
                 </div>

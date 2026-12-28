@@ -194,70 +194,66 @@
                 'total_harga' => $detail->layanan->harga,
             ])->values(),
         ),
-        modal: false,
+        showPicker: false,
         editingIndex: null,
-
+        layananSearch: '',
 
         layananData: @js($layanan_data ?? []),
+        layananOptions: @js(collect($layanan_options ?? [])->map(fn ($label, $id) => [
+            'id' => (string) $id,
+            'label' => $label,
+            'harga' => $layanan_data[$id]['harga'] ?? 0,
+        ])->values()->all()),
 
-        form: {
-            pilih_layanan: '',
-        },
-
-        resetForm() {
-            this.form = {
-                pilih_layanan: '',
-                
-            };
+        get filteredLayananOptions() {
+            const q = this.layananSearch.trim().toLowerCase();
+            if (!q) {
+                return this.layananOptions;
+            }
+            return this.layananOptions.filter(opt => opt.label.toLowerCase().includes(q));
         },
 
         openCreate() {
-            console.log(this.items)
-
-
+            if (this.showPicker && this.editingIndex === null) {
+                this.closePicker();
+                return;
+            }
             this.editingIndex = null;
-            this.resetForm();
-            this.modal = true;
+            this.layananSearch = '';
+            this.showPicker = true;
+            this.$nextTick(() => this.$refs.layananSearchInput?.focus());
         },
 
         openEdit(index) {
             this.editingIndex = index;
-            this.form = { ...this.items[index] };
-            this.modal = true;
+            this.layananSearch = '';
+            this.showPicker = true;
+            this.$nextTick(() => this.$refs.layananSearchInput?.focus());
         },
 
-        selectLayanan() {
-            const data = this.layananData[this.form.pilih_layanan];
+        closePicker() {
+            this.showPicker = false;
+            this.editingIndex = null;
+            this.layananSearch = '';
+        },
 
+        pickLayanan(layananId) {
+            const id = String(layananId);
+            const data = this.layananData[id];
             if (!data) {
-                this.form.name = '';
-                this.form.harga = 0;
-                this.form.total_harga = 0;
                 return;
             }
 
-            this.form.name = data.name;
-            this.form.harga = data.harga;
-            this.form.layanan_id = this.form.pilih_layanan;
-
-            this.calculateTotal();
-        },
-
-        calculateTotal() {
-            const harga = Number(this.form.harga) || 0;
-
-            this.form.total_harga = harga;
-        },
-
-        save() {
-            if (!this.form.pilih_layanan) {
-                alert('Silakan pilih  Layanan.');
-                return;
-            }
-
-            const item = { ...this.form };
-
-            console.log(item);
+            const harga = Number(data.harga) || 0;
+            const existingId = this.editingIndex !== null ? (this.items[this.editingIndex]?.id ?? null) : null;
+            const item = {
+                ...(existingId !== null ? { id: existingId } : {}),
+                pilih_layanan: id,
+                layanan_id: id,
+                name: data.name,
+                harga: harga,
+                total_harga: harga,
+            };
 
             if (this.editingIndex !== null) {
                 this.items.splice(this.editingIndex, 1, item);
@@ -265,7 +261,7 @@
                 this.items.push(item);
             }
 
-            this.modal = false;
+            this.closePicker();
         },
 
         remove(index) {
@@ -294,11 +290,13 @@
 
                         <button
                             type="button"
-                            @click="openCreate()"
+                            @click.stop="openCreate()"
                             class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm">
                             + Tambah Detail
                         </button>
                     </div>
+
+                    @include('penjualans._layanan_picker')
 
                     {{-- Table --}}
                     <div class="overflow-x-auto border rounded-lg dark:border-gray-700">
@@ -334,7 +332,7 @@
                                         <td class="p-3 text-center whitespace-nowrap">
                                             <button
                                                 type="button"
-                                                @click="openEdit(index)"
+                                                @click.stop="openEdit(index)"
                                                 class="text-blue-600 mr-2">
                                                 Edit
                                             </button>
@@ -406,61 +404,6 @@
                                 </tr>
                             </tfoot>
                         </table>
-                    </div>
-
-                    {{-- Modal --}}
-                    <div
-                        x-show="modal"
-                        x-cloak
-                        @keydown.escape.window="modal = false"
-                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div
-                            @click.outside="modal = false"
-                            class="bg-white dark:bg-gray-800 rounded-xl shadow-xl w-full max-w-lg p-6">
-                            <h3
-                                class="text-lg font-semibold mb-5 text-gray-800 dark:text-gray-100"
-                                x-text="editingIndex !== null ? 'Edit Detail Pembelian' : 'Tambah Detail Pembelian'"></h3>
-
-                            {{-- Pilih Layanan --}}
-                            <div class="mb-4">
-                                <label class="block text-sm mb-1 text-gray-700 dark:text-gray-300">
-                                    Pilih Layanan
-                                </label>
-
-                                <select
-                                    x-model="form.pilih_layanan"
-                                    @change="selectLayanan()"
-                                    class="w-full px-4 py-2 rounded-lg border bg-gray-50 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-                                    <option value="">Pilih Layanan</option>
-
-                                    @foreach ($layanan_options as $key => $value)
-                                    <option value="{{ $key }}">
-                                        {{ $value }}
-                                    </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-
-
-
-                            {{-- Modal Actions --}}
-                            <div class="flex justify-end gap-3 mt-6">
-                                <button
-                                    type="button"
-                                    @click="modal = false"
-                                    class="px-4 py-2 bg-gray-200 dark:bg-gray-600 rounded-lg">
-                                    Batal
-                                </button>
-
-                                <button
-                                    type="button"
-                                    @click="save()"
-                                    class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
-                                    Simpan
-                                </button>
-                            </div>
-                        </div>
                     </div>
                 </div>
 
