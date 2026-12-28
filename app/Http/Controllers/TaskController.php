@@ -276,13 +276,13 @@ class TaskController extends Controller
                     }
 
                     if (auth()->user()->hasPermission('edit-tasks')) {
-                        if ($this->canEditTask($row->penjualan)) {
+                        if ($this->canEditTask($row)) {
                             $actions .= '<a href="'.route('tasks.edit', $row).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                         }
                     }
 
                     if (auth()->user()->hasPermission('delete-tasks')) {
-                        if ($this->canEditTask($row->penjualan)) {
+                        if ($this->canEditTask($row)) {
                             $actions .= '<form action="'.route('tasks.destroy', $row).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
                                 '.csrf_field().method_field('DELETE').'
                                 <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
@@ -314,7 +314,7 @@ class TaskController extends Controller
         $structure = $object->structure();
         $data = $object;
 
-        return view('tasks.show', array_merge($structure, ['data' => $data, 'task' => $data]));
+        return view('tasks.show', array_merge($structure, ['data' => $data, 'task' => $data, 'canEdit' => $this->canEditTask($object)]));
     }
 
     public function create()
@@ -322,7 +322,7 @@ class TaskController extends Controller
         $structure = (new Task)->structure();
 
         // dd($structure);
-        return view('dynamiccrud.create', $structure);
+        return view('tasks.create', $structure);
     }
 
     public function store(Request $request)
@@ -361,7 +361,6 @@ class TaskController extends Controller
         return view('tasks.edit', array_merge($structure, [
             'data' => $object,
             'availability' => $availability,
-            'canEdit' => $this->canEditTask($object),
         ]));
     }
 
@@ -489,7 +488,7 @@ class TaskController extends Controller
         return sprintf('%02d:%02d:%02d', $hours, $minutes, $remain);
     }
 
-    private function canEditTask($penjualan): bool
+    private function canEditTask(Task $task): bool
     {
         // jika user adalah owner, admin, atau super-admin, bisa edit penjualan apapun
         if (auth()->user()->hasRoles(['owner', 'admin', 'super-admin'])) {
@@ -497,7 +496,7 @@ class TaskController extends Controller
         }
 
         //jika status penjualan completed, tidak bisa di edit
-        return $penjualan->status !== 'completed';
+        return $task->penjualan->status !== 'completed';
     }
 
     private function statusBadge(Task $task): string
@@ -520,7 +519,7 @@ class TaskController extends Controller
         if (! auth()->user()?->hasPermission('edit-penjualans')) {
             return $badge;
         }
-        if (! $this->canEditTask($task->penjualan)) {
+        if (! $this->canEditTask($task)) {
             return $badge;
         }
 

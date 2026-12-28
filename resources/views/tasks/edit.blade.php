@@ -299,8 +299,8 @@
                                 <button
                                     type="button"
                                     @click="pickTherapist(therapist)"
-                                    :disabled="therapist.busy || isTherapistSelected(therapist.id)"
-                                    :class="(therapist.busy || isTherapistSelected(therapist.id))
+                                    :disabled="!isTherapistAvailable(therapist) || isTherapistSelected(therapist.id)"
+                                    :class="(!isTherapistAvailable(therapist) || isTherapistSelected(therapist.id))
                                         ? 'opacity-50 cursor-not-allowed bg-gray-50 dark:bg-gray-800 text-gray-400'
                                         : 'hover:bg-gray-50 dark:hover:bg-gray-700/60 text-gray-800 dark:text-gray-100 cursor-pointer'"
                                     class="w-full px-4 py-2.5 text-left flex items-center justify-between gap-4 text-sm transition-colors">
@@ -328,7 +328,7 @@
                                         <input type="hidden" :name="`terapis[${index}][id]`" :value="item.id">
                                         <td class="p-3">
                                             <span x-text="item.name"></span>
-                                            <span x-show="isTherapistBusy(item.id)" class="ml-2 text-xs text-red-600">Bentrok di jam ini</span>
+                                            <span x-show="isTherapistUnavailable(item.id)" class="ml-2 text-xs text-red-600" x-text="therapistStatus(item.id)"></span>
                                         </td>
                                         <td class="p-3 text-center whitespace-nowrap">
                                             <button type="button" @click="removeTherapist(index)" class="text-red-600" :disabled="rotate">Hapus</button>
@@ -421,10 +421,14 @@
                     return room.busy ? `${room.name} — terpakai` : room.name;
                 },
 
+                isTherapistAvailable(therapist) {
+                    return String(therapist?.status || '').toLowerCase() === 'ready';
+                },
+
                 therapistLabel(therapist) {
                     const count = therapist.daily_count ?? 0;
-                    if (therapist.busy) {
-                        return `${therapist.name} — sudah bertugas`;
+                    if (!this.isTherapistAvailable(therapist)) {
+                        return `${therapist.name} — ${therapist.status || 'Not Ready'}`;
                     }
                     return `${therapist.name} (${count} tugas hari ini)`;
                 },
@@ -433,8 +437,14 @@
                     return this.rooms.some((room) => Number(room.id) === Number(id) && room.busy);
                 },
 
-                isTherapistBusy(id) {
-                    return this.therapists.some((therapist) => Number(therapist.id) === Number(id) && therapist.busy);
+                isTherapistUnavailable(id) {
+                    const therapist = this.therapists.find((item) => Number(item.id) === Number(id));
+                    return therapist ? !this.isTherapistAvailable(therapist) : false;
+                },
+
+                therapistStatus(id) {
+                    const therapist = this.therapists.find((item) => Number(item.id) === Number(id));
+                    return therapist?.status || 'Not Ready';
                 },
 
                 get filteredRooms() {
@@ -511,7 +521,7 @@
                 },
 
                 pickTherapist(therapist) {
-                    if (!therapist || therapist.busy || this.isTherapistSelected(therapist.id)) {
+                    if (!therapist || !this.isTherapistAvailable(therapist) || this.isTherapistSelected(therapist.id)) {
                         return;
                     }
                     this.selectedTherapists.push({ id: therapist.id, name: therapist.name });
