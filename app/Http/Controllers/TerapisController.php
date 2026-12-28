@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cabang;
 use App\Models\Role;
 use App\Models\Ruang;
 use App\Models\Task;
@@ -27,18 +28,33 @@ class TerapisController extends Controller
     {
         $structure = (new Terapis)->structure();
 
+        //jika dia kasir, batasi akses ke cabang tertentu
+        if (auth()->user()->hasRole('kasir')) {
+            $cabangId = auth()->user()->cabangs()->pluck('id')->first() ?? null;
+            if ($cabangId) {
+                $structure['columns'][1]['options'] = Cabang::where('id', $cabangId)->pluck('name', 'id')->toArray();
+            }
+        }
+
         return view('dynamiccrud.index', $structure);
     }
 
     public function indexTable(Request $request)
     {
         if (request()->ajax()) {
+            //jika dia kasir, batasi akses ke cabang tertentu
+            if (auth()->user()->hasRole('kasir')) {
+                $cabangId = auth()->user()->cabangs()->pluck('id')->first() ?? null;
+                if ($cabangId) {
+                    $request->merge(['cabang_id' => $cabangId]);
+                }
+            }
 
             $objects = Terapis::query()
                 ->select('terapis.*')
                 ->with('cabang');
 
-            if($request->filled('cabang_id')) {
+            if ($request->filled('cabang_id')) {
                 $objects->where('cabang_id', $request->cabang_id);
             }
 
@@ -49,16 +65,16 @@ class TerapisController extends Controller
                     $actions = '';
 
                     if (auth()->user()->hasPermission('show-terapis')) {
-                        $actions .= '<a href="'.route('terapis.show', $row).'" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
+                        $actions .= '<a href="' . route('terapis.show', $row) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
                     }
 
                     if (auth()->user()->hasPermission('edit-terapis')) {
-                        $actions .= '<a href="'.route('terapis.edit', $row).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                        $actions .= '<a href="' . route('terapis.edit', $row) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                     }
 
                     if (auth()->user()->hasPermission('delete-terapis')) {
-                        $actions .= '<form action="'.route('terapis.destroy', $row).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
-                            '.csrf_field().method_field('DELETE').'
+                        $actions .= '<form action="' . route('terapis.destroy', $row) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
+                            ' . csrf_field() . method_field('DELETE') . '
                             <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
                         </form>';
                     }
@@ -146,19 +162,19 @@ class TerapisController extends Controller
         return response()->json([
             'date' => $date->toDateString(),
 
-            'rooms' => $ruangs->map(fn ($ruang) => [
+            'rooms' => $ruangs->map(fn($ruang) => [
                 'id' => $ruang->id,
                 'name' => $ruang->name,
             ]),
 
-            'tasks' => $tasks->map(fn ($task) => [
+            'tasks' => $tasks->map(fn($task) => [
                 'id' => $task->id,
                 'title' => $task->title,
                 'keterangan' => $task->keterangan,
                 'start_at' => $task->start_at,
                 'end_at' => $task->end_at,
 
-                'rooms' => $task->ruangs->map(fn ($ruang) => [
+                'rooms' => $task->ruangs->map(fn($ruang) => [
                     'id' => $ruang->id,
                     'name' => $ruang->name,
                 ]),
@@ -189,7 +205,7 @@ class TerapisController extends Controller
             // format file = terapis_cabangid_#name.apk
 
             $file = $request->file('foto_url');
-            $filename = 'terapis_'.$validatedData['cabang_id'].'_#'.($validatedData['name']).'.'.$file->getClientOriginalExtension();
+            $filename = 'terapis_' . $validatedData['cabang_id'] . '_#' . ($validatedData['name']) . '.' . $file->getClientOriginalExtension();
             $file->storeAs('foto_terapis', $filename, 'public');
             $validatedData['foto_url'] = $filename;
         }
@@ -253,16 +269,16 @@ class TerapisController extends Controller
 
             // delete old image if exists
             if ($object->foto_url) {
-                Storage::disk('public')->delete('foto_terapis/'.$object->foto_url);
+                Storage::disk('public')->delete('foto_terapis/' . $object->foto_url);
             }
 
             // format file = terapis_cabangid_slug(name).apk
 
             $file = $request->file('foto_url');
-            $filename = 'terapis_'.$validatedData['cabang_id'].'_'.Str::slug($validatedData['name']).'.'.$file->getClientOriginalExtension();
+            $filename = 'terapis_' . $validatedData['cabang_id'] . '_' . Str::slug($validatedData['name']) . '.' . $file->getClientOriginalExtension();
             $file->storeAs('foto_terapis', $filename, 'public');
             // full link
-            $validatedData['foto_url'] = Storage::url('foto_terapis/'.$filename);
+            $validatedData['foto_url'] = Storage::url('foto_terapis/' . $filename);
         }
 
         $object->update($validatedData);
