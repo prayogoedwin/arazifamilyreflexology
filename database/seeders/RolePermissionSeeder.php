@@ -196,6 +196,13 @@ class RolePermissionSeeder extends Seeder
                 'edit-tasks',
                 'delete-tasks',
 
+                //terapis permissions
+                'view-terapis',
+                'show-terapis',
+                // 'create-terapis',
+                'edit-terapis',
+                // 'delete-terapis',
+
                 // dashboard permissions
                 'view-dashboard',
 
