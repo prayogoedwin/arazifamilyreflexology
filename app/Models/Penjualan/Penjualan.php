@@ -152,6 +152,7 @@ class Penjualan extends Model
                     'validation' => 'nullable|in:booking,in_progress,completed,cancelled',
                     'label' => 'Status',
                     'options' => ['booking', 'in_progress', 'completed', 'cancelled'],
+                    'default' => 'in_progress',
                     'required' => false,
                     'inTable' => false,
                     'inCreateForm' => true,

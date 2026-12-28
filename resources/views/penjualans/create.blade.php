@@ -116,7 +116,7 @@
                 <div class="mb-4">
                     <x-forms.select :label="$label" :name="$name"
                         :options="$column['options'] ?? []"
-                        :value="old($name)" :required="$required" />
+                        :value="old($name, $column['default'] ?? null)" :required="$required" />
                 </div>
                 @break
 
@@ -132,7 +132,7 @@
                 <div class="mb-4">
                     <x-forms.enum :label="$label" :name="$name"
                         :options="$column['options'] ?? []"
-                        :value="old($name)" :required="$required" />
+                        :currentvalue="old($name, $column['default'] ?? null)" :required="$required" />
                 </div>
                 @break
 
