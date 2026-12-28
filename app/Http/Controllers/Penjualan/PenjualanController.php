@@ -100,8 +100,8 @@ class PenjualanController extends Controller
             return true;
         }
 
-        //jika status penjualan completed atau status pembayaran sudah lunas, tidak bisa di edit
-        return $penjualan->status !== 'completed' && $penjualan->statusPembayaran() !== 'Lunas';
+        //jika status penjualan completed, tidak bisa di edit
+        return $penjualan->status !== 'completed';
     }
 
     public function indexTable(Request $request)
@@ -301,6 +301,11 @@ class PenjualanController extends Controller
             'nominal' => $request->nominal,
             'metode' => $request->metode,
         ]);
+
+        //jika sudah lunas, sekaligus ubah status menjadi completed
+        if ($penjualan->totalKekurangan() === 0 && $penjualan->status !== 'completed') {
+            $penjualan->update(['status' => 'completed']);
+        }
 
         return redirect()
             ->back()
