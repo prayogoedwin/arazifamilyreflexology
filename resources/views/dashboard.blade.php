@@ -278,7 +278,7 @@
                 </div>
             </div>
             <div class="p-4 overflow-x-auto">
-                <table id="ruang_table" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <table id="ruang_table" class="table-styling min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-900">
                         <tr>
 
@@ -843,8 +843,7 @@
                 lengthMenu: [
                     [10, 25, 50, 100],
                     [10, 25, 50, 100]
-                ],
-                stripeClasses: ['bg-white dark:bg-gray-800', 'bg-gray-50 dark:bg-gray-900']
+                ]
             });
 
             const columnTerapis = [
@@ -898,8 +897,7 @@
                 lengthMenu: [
                     [10, 25, 50, 100],
                     [10, 25, 50, 100]
-                ],
-                stripeClasses: ['bg-white dark:bg-gray-800', 'bg-gray-50 dark:bg-gray-900']
+                ]
             });
         });
 
