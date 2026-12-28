@@ -29,17 +29,10 @@
             @endif
             @endif
 
-
-            <x-button id="btnPrint" type="primary">{{ __('Cetak Order') }}</x-button>
-
-
-            <a href="{{ $printWA }}" target="_blank" rel="noopener noreferrer">
-                <x-button type="primary">{{ __('Cetak WA') }}</x-button>
-            </a>
-
             <a href="{{ route($table . '.index') }}">
                 <x-button type="secondary">{{ __('Kembali') }}</x-button>
             </a>
+
         </div>
     </div>
 
@@ -319,6 +312,13 @@
                 <a href="{{ route($table . '.index') }}">
                     <x-button type="primary">Kembali ke Daftar</x-button>
                 </a>
+                <x-button id="btnPrint" type="primary">{{ __('Cetak Order') }}</x-button>
+
+                <a href="{{ $printWA }}" target="_blank" rel="noopener noreferrer">
+                    <x-button type="primary">{{ __('Cetak WA') }}</x-button>
+                </a>
+
+
             </div>
         </div>
     </div>
@@ -377,12 +377,15 @@
             document.getElementById('modalPembayaran').style.display = 'none';
         }
 
-        @if ($errors->has('nominal') || $errors->has('metode') || old('nominal') || old('metode'))
+        @if($errors->has('nominal') || $errors->has('metode') || old('nominal') || old('metode'))
         openModalPembayaran();
         @endif
 
         if (window.location.hash === '#pembayaran') {
-            document.getElementById('pembayaran')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.getElementById('pembayaran')?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
         }
     </script>
 
@@ -426,7 +429,7 @@
         const urlPrintOrder = document.getElementById('urlPrintOrder').value;
         const dataId = document.getElementById('dataId').value;
 
-        
+
 
         // Cek dukungan browser
         if (!('usb' in navigator)) {
@@ -693,10 +696,6 @@
                 device = null;
             }
         }
-
-
-
-        
     </script>
 
 </x-layouts.app>

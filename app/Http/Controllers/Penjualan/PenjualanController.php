@@ -303,9 +303,9 @@ class PenjualanController extends Controller
         ]);
 
         //jika sudah lunas, sekaligus ubah status menjadi completed
-        if ($penjualan->totalKekurangan() === 0 && $penjualan->status !== 'completed') {
-            $penjualan->update(['status' => 'completed']);
-        }
+        // if ($penjualan->totalKekurangan() === 0 && $penjualan->status !== 'completed') {
+        //     $penjualan->update(['status' => 'completed']);
+        // }
 
         return redirect()
             ->back()
