@@ -307,7 +307,7 @@ class Penjualan extends Model
         return $this->penjualanPembayarans->sum('nominal');
     }
 
-    public function statusPembayaran()
+    public function statusPembayaran() : string
     {
         $totalHarga = $this->totalHarga();
         $totalPembayaran = $this->penjualanPembayarans->sum('nominal');

@@ -93,6 +93,17 @@ class PenjualanController extends Controller
         return to_route('penjualans.pilihCabang')->with('status', 'Berhasil keluar dari cabang.');
     }
 
+    private function canEditPenjualan($penjualan): bool
+    {
+        // jika user adalah owner, admin, atau super-admin, bisa edit penjualan apapun
+        if (auth()->user()->hasRoles(['owner', 'admin', 'super-admin'])) {
+            return true;
+        }
+
+        //jika status penjualan completed atau status pembayaran sudah lunas, tidak bisa di edit
+        return $penjualan->status !== 'completed' && $penjualan->statusPembayaran() !== 'Lunas';
+    }
+
     public function indexTable(Request $request)
     {
         if (request()->ajax()) {
@@ -132,8 +143,7 @@ class PenjualanController extends Controller
                     }
 
                     if (auth()->user()->hasPermission('edit-penjualans')) {
-                        // penjualan yang sudah completed, tidak bisa di edit
-                        if ($penjualan->status !== 'completed') {
+                        if ($this->canEditPenjualan($penjualan)) {
                             $actions .= '<a href="'.route('penjualans.edit', $penjualan).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                         }
 
