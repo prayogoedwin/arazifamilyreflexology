@@ -310,7 +310,7 @@
 
             <div class="mt-8 flex gap-3">
                 <a href="{{ route($table . '.index') }}">
-                    <x-button type="primary">Kembali ke Daftar</x-button>
+                    <x-button type="secondary">Kembali ke Daftar</x-button>
                 </a>
                 <x-button id="btnPrint" type="primary">{{ __('Cetak Order') }}</x-button>
 
@@ -319,6 +319,33 @@
                 </a>
 
 
+            </div>
+        </div>
+    </div>
+
+    {{-- Modal Preview Struk --}}
+    <div id="modalPrintPreview" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" style="display: none;">
+        <div class="relative bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-lg p-6 flex flex-col max-h-[90vh]">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100">Preview Struk</h3>
+                <button type="button" onclick="closeModalPrintPreview()"
+                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto flex-1 bg-gray-100 dark:bg-gray-900 rounded-lg p-4 flex justify-center">
+                <div id="printPreviewContent"
+                    class="bg-white text-gray-900 font-mono text-xs leading-relaxed p-4 shadow border border-gray-200 whitespace-pre">
+                    Memuat preview...
+                </div>
+            </div>
+
+            <div class="mt-6 flex justify-end gap-3">
+                <x-button type="secondary" onclick="closeModalPrintPreview()">{{ __('Batal') }}</x-button>
+                <x-button id="btnConfirmPrint" type="primary">{{ __('Cetak Sekarang') }}</x-button>
             </div>
         </div>
     </div>
@@ -424,22 +451,31 @@
 
 
         const btnPrint = document.getElementById('btnPrint');
-        const btnTest = document.getElementById('btnTest');
+        const btnConfirmPrint = document.getElementById('btnConfirmPrint');
+        const modalPrintPreview = document.getElementById('modalPrintPreview');
+        const printPreviewContent = document.getElementById('printPreviewContent');
 
         const urlPrintOrder = document.getElementById('urlPrintOrder').value;
         const dataId = document.getElementById('dataId').value;
 
-
-
-        // Cek dukungan browser
-        if (!('usb' in navigator)) {
-            alert('Browser tidak mendukung Web usb API. Gunakan Chrome/Edge terbaru untuk mencetak order dengan printer Thermal.');
-            btnConnect.disabled = true;
-        }
-
         let device = null;
         let epOut = null;
         let ifaceNum = null;
+        let cachedPrintPayload = null;
+
+        function openModalPrintPreview() {
+            modalPrintPreview.style.display = 'flex';
+        }
+
+        function closeModalPrintPreview() {
+            modalPrintPreview.style.display = 'none';
+        }
+
+        modalPrintPreview.addEventListener('click', (e) => {
+            if (e.target === modalPrintPreview) {
+                closeModalPrintPreview();
+            }
+        });
 
 
         // ============ Helper: Text to Uint8Array ============
@@ -532,13 +568,19 @@
         }
 
         // ============ Build Struk ============
-        function buildReceipt(data, setting = {}) {
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function prepareReceiptModel(data, setting = {}) {
             const S = {
                 ...DEFAULT_SETTING,
                 ...setting
             };
             const W = S.width;
-            const t = (s) => textBytes(ascii(s));
             const cabang = data.cabang || {};
             const pelanggan = data.pelanggan || {};
 
@@ -568,6 +610,94 @@
             const mulai = fmtDate(data.start_at, S.timezone);
             const selesai = fmtDate(data.end_at, S.timezone);
             const dicetak = fmtDate(new Date().toISOString(), S.timezone);
+
+            return {
+                S,
+                W,
+                cabang,
+                pelanggan,
+                items,
+                subtotal,
+                diskonNominal,
+                poinDigunakan,
+                total,
+                totalPoin,
+                mulai,
+                selesai,
+                dicetak,
+            };
+        }
+
+        function renderReceiptPreview(data, setting = {}) {
+            const m = prepareReceiptModel(data, setting);
+            const { S, W, cabang, pelanggan, items, subtotal, diskonNominal, poinDigunakan, total, totalPoin, mulai, selesai, dicetak } = m;
+            const line = (str) => escapeHtml(ascii(str));
+
+            let html = '';
+            // ----- Header -----
+            html += `<div class="text-center font-bold text-sm leading-tight">${line(S.print_title || cabang.name || '')}</div>`;
+            if (S.print_title && cabang.name) {
+                html += `<div class="text-center">${line(cabang.name)}</div>`;
+            }
+            if (cabang.alamat) {
+                html += `<div class="text-center">${line(wrapText(cabang.alamat, W).trimEnd())}</div>`;
+            }
+            if (cabang.no_telp) {
+                html += `<div class="text-center">Telp: ${line(cabang.no_telp)}</div>`;
+            }
+            html += `<div>${line(divider('=', W).trimEnd())}</div>`;
+
+            // ----- Info transaksi -----
+            html += `<div>${line(lineLR('No', data.no_invoice || '-', W).trimEnd())}</div>`;
+            html += `<div>${line(lineLR('Status', String(data.status || '-').toUpperCase(), W).trimEnd())}</div>`;
+            html += `<div>${line(lineLR('Tgl', mulai.tgl, W).trimEnd())}</div>`;
+            html += `<div>${line(lineLR('Jam', `${mulai.jam} - ${selesai.jam}`, W).trimEnd())}</div>`;
+            html += `<div>${line(divider('-', W).trimEnd())}</div>`;
+
+            // ----- Pelanggan -----
+            html += `<div>${line(lineLR('Pelanggan', pelanggan.name || '-', W).trimEnd())}</div>`;
+            if (pelanggan.no_telp) html += `<div>${line(lineLR('Telp', pelanggan.no_telp, W).trimEnd())}</div>`;
+            if (pelanggan.is_member) html += `<div>${line(lineLR('Member', 'Ya', W).trimEnd())}</div>`;
+            if (pelanggan.name) html += `<div>${line(lineLR('Poin terkumpul', String(pelanggan.total_poin ?? 0), W).trimEnd())}</div>`;
+            html += `<div>${line(divider('-', W).trimEnd())}</div>`;
+
+            // ----- Items -----
+            for (const it of items) {
+                html += `<div>${line(wrapText(it.name, W).trimEnd())}</div>`;
+                html += `<div>${line(lineLR(`  ${it.qty} x ${it.harga.toLocaleString('id-ID')}`, it.subtotal.toLocaleString('id-ID'), W).trimEnd())}</div>`;
+            }
+            html += `<div>${line(divider('-', W).trimEnd())}</div>`;
+
+            // ----- Total -----
+            if (diskonNominal > 0) {
+                html += `<div>${line(lineLR('SUBTOTAL', rp(subtotal), W).trimEnd())}</div>`;
+                html += `<div>${line(lineLR('DISKON', '-' + rp(diskonNominal), W).trimEnd())}</div>`;
+            }
+            if (poinDigunakan > 0) {
+                html += `<div>${line(lineLR('POIN DIGUNAKAN', String(poinDigunakan), W).trimEnd())}</div>`;
+            }
+            html += `<div class="font-bold">${line(lineLR('TOTAL', rp(total), W).trimEnd())}</div>`;
+
+            if (S.show_poin && pelanggan.is_member && totalPoin > 0) {
+                html += `<div>${line(lineLR('Poin didapat', String(totalPoin), W).trimEnd())}</div>`;
+            }
+            html += `<div>${line(divider('=', W).trimEnd())}</div>`;
+
+            // ----- Footer -----
+            const footerLines = Array.isArray(S.footer) ? S.footer : [S.footer];
+            footerLines.forEach(f => {
+                html += `<div class="text-center">${line(f)}</div>`;
+            });
+            html += `<div class="text-center">${line(`Dicetak: ${dicetak.tgl} ${dicetak.jam}`)}</div>`;
+
+            printPreviewContent.style.minWidth = `${W}ch`;
+            printPreviewContent.innerHTML = html;
+        }
+
+        function buildReceipt(data, setting = {}) {
+            const m = prepareReceiptModel(data, setting);
+            const { S, W, cabang, pelanggan, items, subtotal, diskonNominal, poinDigunakan, total, totalPoin, mulai, selesai, dicetak } = m;
+            const t = (s) => textBytes(ascii(s));
 
             const p = [];
             const push = (...a) => p.push(...a);
@@ -634,27 +764,57 @@
             return concatBytes(...p);
         }
 
-        async function printPenjualan(id) {
+        async function fetchPrintOrderData() {
             const res = await fetch(`${urlPrintOrder}`, {
                 headers: {
                     Accept: 'application/json'
                 }
             });
-            const json = await res.json();
-            // json.data = data penjualan, json.setting = (opsional) setting tambahan
-            await sendBytes(buildReceipt(json.data, json.setting));
+            if (!res.ok) {
+                throw new Error(`Gagal memuat data struk (HTTP ${res.status})`);
+            }
+            return await res.json();
         }
 
-        // ============ Print ============
+        // ============ Preview & Print ============
         btnPrint.addEventListener('click', async () => {
             try {
+                cachedPrintPayload = null;
+                printPreviewContent.style.minWidth = '';
+                printPreviewContent.textContent = 'Memuat preview...';
+                btnConfirmPrint.disabled = true;
+                openModalPrintPreview();
+
+                const json = await fetchPrintOrderData();
+                cachedPrintPayload = json;
+                renderReceiptPreview(json.data, json.setting);
+                btnConfirmPrint.disabled = false;
+            } catch (err) {
+                console.error(err);
+                closeModalPrintPreview();
+                alert('❌ Gagal memuat preview struk: ' + err.message);
+            }
+        });
+
+        btnConfirmPrint.addEventListener('click', async () => {
+            if (!('usb' in navigator)) {
+                alert('Browser tidak mendukung Web usb API. Gunakan Chrome/Edge terbaru untuk mencetak order dengan printer Thermal.');
+                return;
+            }
+
+            try {
+                btnConfirmPrint.disabled = true;
+                const json = cachedPrintPayload || await fetchPrintOrderData();
                 await connectPrinter();
-                const bytes = await printPenjualan(dataId);
+                const bytes = buildReceipt(json.data, json.setting);
                 await sendBytes(bytes);
+                closeModalPrintPreview();
                 alert('✅ Struk berhasil dicetak!');
             } catch (err) {
                 console.error(err);
                 alert('❌ Gagal print: ' + err.message);
+            } finally {
+                btnConfirmPrint.disabled = false;
             }
         });
 
