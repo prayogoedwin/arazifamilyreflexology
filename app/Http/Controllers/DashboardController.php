@@ -77,38 +77,15 @@ class DashboardController extends Controller
 
     public function ruangTable(Request $request)
     {
-        $cabangId = CabangScope::resolveSelectedCabangId($request, auth()->user());
-        $date = $request->input('tanggal', now()->toDateString());
-        $dayStart = Carbon::parse($date)->startOfDay();
-        $dayEnd = Carbon::parse($date)->endOfDay();
-        $now = now();
-        $isToday = $dayStart->isSameDay($now);
-
-        $query = Ruang::query()->with(['tasks' => function ($taskQuery) use ($dayStart, $dayEnd) {
-            $taskQuery->where('start_at', '<=', $dayEnd)
-                ->where('end_at', '>=', $dayStart)
-                ->where(function ($statusQuery) {
-                    $statusQuery->whereNull('penjualan_id')
-                        ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
-                })
-                ->orderBy('start_at');
-        }]);
-
-        if ($cabangId) {
-            $query->where('cabang_id', $cabangId);
-        } elseif (! CabangScope::canSelectCabang(auth()->user())) {
-            $query->whereRaw('1 = 0');
-        }
-
-        return DataTables::of($query)
-            ->addColumn('status', fn ($row) => $this->scheduleStatus($row->tasks, $now, $isToday))
-            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
-            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
-            ->rawColumns(['mulai', 'selesai'])
-            ->make(true);
+        return $this->scheduleTableResponse(Ruang::class, $request);
     }
 
     public function terapisTable(Request $request)
+    {
+        return $this->scheduleTableResponse(Terapis::class, $request);
+    }
+
+    private function scheduleTableResponse(string $modelClass, Request $request)
     {
         $cabangId = CabangScope::resolveSelectedCabangId($request, auth()->user());
         $date = $request->input('tanggal', now()->toDateString());
@@ -117,20 +94,46 @@ class DashboardController extends Controller
         $now = now();
         $isToday = $dayStart->isSameDay($now);
 
-        $query = Terapis::query()->with(['tasks' => function ($taskQuery) use ($dayStart, $dayEnd) {
+        $taskFilter = function ($taskQuery) use ($dayStart, $dayEnd) {
             $taskQuery->where('start_at', '<=', $dayEnd)
                 ->where('end_at', '>=', $dayStart)
                 ->where(function ($statusQuery) {
                     $statusQuery->whereNull('penjualan_id')
                         ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
-                })
-                ->orderBy('start_at');
+                });
+        };
+
+        $query = $modelClass::query()->with(['tasks' => function ($taskQuery) use ($taskFilter) {
+            $taskFilter($taskQuery);
+            $taskQuery->orderBy('start_at');
         }]);
 
         if ($cabangId) {
             $query->where('cabang_id', $cabangId);
         } elseif (! CabangScope::canSelectCabang(auth()->user())) {
             $query->whereRaw('1 = 0');
+        }
+
+        $status = $request->input('status');
+        if ($status === 'available') {
+            $query->whereDoesntHave('tasks', $taskFilter);
+        } elseif ($status === 'busy') {
+            if (! $isToday) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('tasks', function ($q) use ($taskFilter, $now) {
+                    $taskFilter($q);
+                    $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                });
+            }
+        } elseif ($status === 'booked') {
+            $query->whereHas('tasks', $taskFilter);
+            if ($isToday) {
+                $query->whereDoesntHave('tasks', function ($q) use ($taskFilter, $now) {
+                    $taskFilter($q);
+                    $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                });
+            }
         }
 
         return DataTables::of($query)

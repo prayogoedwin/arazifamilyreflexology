@@ -241,7 +241,42 @@
         </div>
 
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <h2 class="px-4 pt-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Statistik Ruang</h2>
+            <h2 class="px-4 py-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Statistik Ruang</h2>
+            <div class="p-5 border-t border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30">
+                <!-- FILTERS -->
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl mb-4">
+                    <div class="flex-1">
+                        <label for="filter_ruang_status" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Status
+                        </label>
+                        <div class="relative">
+                            <select id="filter_ruang_status" name="filter_ruang_status" class="block w-full px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-colors">
+                                <option value="">Semua Status</option>
+                                <option value="available">Available</option>
+                                <option value="booked">Booked</option>
+                                <option value="busy">Busy</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl">
+                    <div class="flex items-center gap-2 pt-2 sm:pt-0">
+                        <button type="button" onclick="reloadRuangTable()"
+                            class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all cursor-pointer h-[38px]">
+                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 8.293A1 1 0 013 7.586V4z" />
+                            </svg>
+                            Filter
+                        </button>
+
+                        <button type="button" onclick="resetRuangFilter()"
+                            class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none transition-all cursor-pointer h-[38px] hidden" id="reset-ruang-filter-button">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
             <div class="p-4 overflow-x-auto">
                 <table id="ruang_table" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-900">
@@ -289,9 +324,44 @@
         </section>
 
         <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <h2 class="px-4 pt-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Statistik Terapis</h2>
+            <h2 class="px-4 py-4 text-lg font-semibold text-gray-800 dark:text-gray-100">Statistik Terapis</h2>
+            <div class="p-5 border-t border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-900/30">
+                <!-- FILTERS -->
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl mb-4">
+                    <div class="flex-1">
+                        <label for="filter_terapis_status" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Status
+                        </label>
+                        <div class="relative">
+                            <select id="filter_terapis_status" name="filter_terapis_status" class="block w-full px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-colors">
+                                <option value="">Semua Status</option>
+                                <option value="available">Available</option>
+                                <option value="booked">Booked</option>
+                                <option value="busy">Busy</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl">
+                    <div class="flex items-center gap-2 pt-2 sm:pt-0">
+                        <button type="button" onclick="reloadTerapisTable()"
+                            class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 shadow-sm transition-all cursor-pointer h-[38px]">
+                            <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 8.293A1 1 0 013 7.586V4z" />
+                            </svg>
+                            Filter
+                        </button>
+
+                        <button type="button" onclick="resetTerapisFilter()"
+                            class="inline-flex items-center justify-center px-3 py-2 text-sm font-medium rounded-lg text-gray-700 dark:text-gray-300 bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 focus:outline-none transition-all cursor-pointer h-[38px] hidden" id="reset-terapis-filter-button">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
             <div class="p-4 overflow-x-auto">
-                <table id="terapis_table" class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                <table id="terapis_table" class="table-styling min-w-full divide-y divide-gray-200 dark:divide-gray-700">
                     <thead class="bg-gray-50 dark:bg-gray-900">
                         <tr>
 
@@ -754,12 +824,13 @@
             $('#ruang_table').DataTable({
                 processing: true,
                 serverSide: true,
-                searching: false,
+                searching: true,
                 ajax: {
                     url: "{{ route('dashboard.ruang-table', ) }}",
                     data: function(d) {
                         d.cabangId = "{{$selectedCabangId ?? ''}}"
                         d.tanggal = "{{ $selectedDate }}"
+                        d.status = $('#filter_ruang_status').val();
                     }
                 },
                 columns: columnRuangs,
@@ -808,12 +879,13 @@
             $('#terapis_table').DataTable({
                 processing: true,
                 serverSide: true,
-                searching: false,
+                searching: true,
                 ajax: {
                     url: "{{ route('dashboard.terapis-table', ) }}",
                     data: function(d) {
                         d.cabangId = "{{$selectedCabangId ?? ''}}"
                         d.tanggal = "{{ $selectedDate }}"
+                        d.status = $('#filter_terapis_status').val();
                     }
                 },
                 columns: columnTerapis,
@@ -830,6 +902,104 @@
                 stripeClasses: ['bg-white dark:bg-gray-800', 'bg-gray-50 dark:bg-gray-900']
             });
         });
+
+        function reloadRuangTable() {
+            $('#ruang_table').DataTable().ajax.reload();
+            const hasFilter = $('#filter_ruang_status').val() !== '';
+            document.getElementById('reset-ruang-filter-button').classList.toggle('hidden', !hasFilter);
+        }
+
+        function resetRuangFilter() {
+            $('#filter_ruang_status').val('');
+            $('#ruang_table').DataTable().ajax.reload();
+            document.getElementById('reset-ruang-filter-button').classList.add('hidden');
+        }
+
+        function reloadTerapisTable() {
+            $('#terapis_table').DataTable().ajax.reload();
+            const hasFilter = $('#filter_terapis_status').val() !== '';
+            document.getElementById('reset-terapis-filter-button').classList.toggle('hidden', !hasFilter);
+        }
+
+        function resetTerapisFilter() {
+            $('#filter_terapis_status').val('');
+            $('#terapis_table').DataTable().ajax.reload();
+            document.getElementById('reset-terapis-filter-button').classList.add('hidden');
+        }
     </script>
+
+    <style>
+        .table-styling {
+            border-collapse: separate !important;
+            border-spacing: 0;
+        }
+
+        .table-styling thead th {
+            border-bottom: 2px solid #e5e7eb;
+            border-right: 1px solid #e5e7eb;
+            background-color: #f9fafb;
+        }
+
+        .dark .table-styling thead th {
+            border-bottom-color: #374151;
+            border-right-color: #374151;
+            background-color: #1f2937;
+        }
+
+        .table-styling thead th:last-child {
+            border-right: none;
+        }
+
+        .table-styling tbody tr {
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .dark .table-styling tbody tr {
+            border-bottom-color: #374151;
+        }
+
+        .table-styling tbody tr.odd {
+            background-color: #ffffff;
+        }
+
+        .table-styling tbody tr.even {
+            background-color: #f9fafb;
+        }
+
+        .dark .table-styling tbody tr.odd {
+            background-color: #1f2937;
+        }
+
+        .dark .table-styling tbody tr.even {
+            background-color: #111827;
+        }
+
+        .table-styling tbody tr:hover {
+            background-color: #e5e7eb !important;
+        }
+
+        .dark .table-styling tbody tr:hover {
+            background-color: #374151 !important;
+        }
+
+        .table-styling tbody td {
+            border-right: 1px solid #e5e7eb;
+            padding: 12px 24px;
+        }
+
+        .dark .table-styling tbody td {
+            border-right-color: #374151;
+        }
+
+        .table-styling tbody td:last-child {
+            border-right: none;
+        }
+
+        .table-styling tbody td a,
+        .table-styling tbody td form {
+            display: inline;
+            white-space: nowrap;
+        }
+    </style>
 
 </x-layouts.app>
