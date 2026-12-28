@@ -36,9 +36,6 @@ class Terapis extends Model
                 $model->created_by = auth()->id();
                 $model->updated_by = auth()->id();
             }
-
-            
-            
         });
 
         static::created(function ($model) {
@@ -76,6 +73,7 @@ class Terapis extends Model
             'title' => 'Terapis',
             'table_has_actions' => true,
             'table_has_timestamps' => true,
+            'index_has_filter' => true,
 
             'columns' => [
                 [
@@ -97,6 +95,7 @@ class Terapis extends Model
                     'data' => 'cabang.name',
                     'display_value' => 'cabang.name',
                     'type' => 'select',
+                    'has_filter' => true,
                     'validation' => 'nullable|exists:cabangs,id',
                     'label' => 'Cabang',
                     'options' => Cabang::all()->pluck('name', 'id')->toArray(),
