@@ -128,6 +128,26 @@
 
             <div class="mt-4">
                 <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-4">Daftar Layanan</h3>
+                @if(auth()->user()->hasPermission('edit-penjualans') && $penjualan->status !== 'cancelled')
+                @php
+                    $isDiskonDisabled = $penjualan->statusPembayaran() === 'Lunas' || $penjualan->status === 'completed';
+                @endphp
+                <form method="POST" action="{{ route('penjualans.storeDiskon', $penjualan) }}" class="mb-4 flex flex-col gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700 md:flex-row md:items-end">
+                    @csrf
+                    <div class="flex-1">
+                        <x-forms.select label="Diskon" name="diskon_id"
+                            :options="['' => 'Tanpa diskon'] + $diskons->mapWithKeys(fn ($diskon) => [$diskon->id => $diskon->name.' - '.$diskon->labelNilai().($diskon->is_active ? '' : ' (nonaktif)')])->all()"
+                            :currentvalue="old('diskon_id', $penjualan->diskon_id)"
+                            :disabled="$isDiskonDisabled"
+                            :class="$isDiskonDisabled ? 'opacity-60 cursor-not-allowed' : ''" />
+                    </div>
+                    <button type="submit"
+                        @disabled($isDiskonDisabled)
+                        class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-blue-600">
+                        Terapkan Diskon
+                    </button>
+                </form>
+                @endif
                 <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
                     <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
                         <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
@@ -226,19 +246,7 @@
                 $sisaPembayaran = $penjualan->totalHarga() - $totalPembayaran;
                 @endphp
 
-                @if(auth()->user()->hasPermission('edit-penjualans') && $penjualan->status !== 'cancelled')
-                <form method="POST" action="{{ route('penjualans.storeDiskon', $penjualan) }}" class="mb-4 flex flex-col gap-3 rounded-lg border border-gray-200 p-4 dark:border-gray-700 md:flex-row md:items-end">
-                    @csrf
-                    <div class="flex-1">
-                        <x-forms.select label="Diskon" name="diskon_id"
-                            :options="['' => 'Tanpa diskon'] + $diskons->mapWithKeys(fn ($diskon) => [$diskon->id => $diskon->name.' - '.$diskon->labelNilai().($diskon->is_active ? '' : ' (nonaktif)')])->all()"
-                            :currentvalue="old('diskon_id', $penjualan->diskon_id)" />
-                    </div>
-                    <button type="submit" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-                        Terapkan Diskon
-                    </button>
-                </form>
-                @endif
+                
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                     <div class="bg-gray-50 dark:bg-gray-900/50 p-4 rounded-lg border border-gray-100 dark:border-gray-700">
