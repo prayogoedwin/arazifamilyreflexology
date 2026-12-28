@@ -200,6 +200,16 @@
                 stripeClasses: ['bg-white dark:bg-gray-800', 'bg-gray-50 dark:bg-gray-900']
             });
         });
+
+        function tableReload() {
+            $('#dynamic-table').DataTable().ajax.reload();
+
+
+
+            // Show the reset button
+            document.getElementById('reset-filter-button').classList.remove('hidden');
+
+        }
     </script>
 
     <style>
