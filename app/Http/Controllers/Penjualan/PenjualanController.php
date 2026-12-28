@@ -205,6 +205,8 @@ class PenjualanController extends Controller
 
     private function generateWaUrl(Penjualan $penjualan)
     {
+        $penjualan->loadMissing('pelanggan', 'layanans', 'details', 'cabang');
+
         $noTelp = $penjualan->pelanggan ? $penjualan->pelanggan->no_telp : '';
 
         // Normalisasi nomor telepon ke format internasional 62
@@ -216,57 +218,172 @@ class PenjualanController extends Controller
             $noTelp = '62'.$noTelp;
         }
 
-        $pesan = "INVOICE ORDER\n";
-        $pesan .= "====================\n";
-        $pesan .= "No Invoice: {$penjualan->no_invoice}\n";
-        if ($penjualan->pelanggan) {
-            $pesan .= "Customer: {$penjualan->pelanggan->name}\n";
-            $pesan .= 'Poin terkumpul: '.(int) $penjualan->pelanggan->totalPoin()."\n";
+        $setting = Setting::allAsObject();
+        $printTitle = $setting->print_title ?? null;
+        $width = max((int) ($setting->width ?? 32), 20);
+        $timezone = $setting->timezone ?? 'Asia/Jakarta';
+        $showPoin = $setting->show_poin ?? true;
+        $footer = $setting->footer ?? ['Terima kasih', 'Sampai jumpa kembali'];
+
+        $cabang = $penjualan->cabang;
+        $pelanggan = $penjualan->pelanggan;
+
+        $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
+        $lineLR = function (string $left, string $right) use ($width): string {
+            $space = $width - mb_strlen($left) - mb_strlen($right);
+            if ($space <= 0) {
+                return $left.' '.$right;
+            }
+
+            return $left.str_repeat(' ', $space).$right;
+        };
+        $wrapText = function (?string $text) use ($width): array {
+            $words = preg_split('/\s+/', trim((string) $text), -1, PREG_SPLIT_NO_EMPTY);
+            if (empty($words)) {
+                return [];
+            }
+            $lines = [];
+            $cur = '';
+            foreach ($words as $w) {
+                $candidate = trim($cur.' '.$w);
+                if (mb_strlen($candidate) > $width) {
+                    if ($cur !== '') {
+                        $lines[] = $cur;
+                    }
+                    $cur = $w;
+                } else {
+                    $cur = $candidate;
+                }
+            }
+            if ($cur !== '') {
+                $lines[] = $cur;
+            }
+
+            return $lines;
+        };
+        $centerLine = function (string $text) use ($width): string {
+            $pad = max(0, (int) floor(($width - mb_strlen($text)) / 2));
+
+            return str_repeat(' ', $pad).$text;
+        };
+
+        $qtyMap = [];
+        foreach ($penjualan->details as $detail) {
+            $qtyMap[$detail->layanan_id] = ($qtyMap[$detail->layanan_id] ?? 0) + 1;
         }
-        $pesan .= "Tanggal: {$penjualan->created_at->format('d/m/Y')}\n";
-        // $pesan .= "Status: {$penjualan->status}\n";
 
-        if ($penjualan->start_at) {
-            $pesan .= "Mulai: {$penjualan->start_at->format('d/m/Y H:i')}\n";
+        $items = [];
+        foreach ($penjualan->layanans as $layanan) {
+            $qty = $qtyMap[$layanan->id] ?? 1;
+            $harga = (float) $layanan->harga;
+            $items[] = [
+                'name' => $layanan->name,
+                'qty' => $qty,
+                'harga' => $harga,
+                'poin' => (int) ($layanan->poin ?? 0),
+                'subtotal' => $qty * $harga,
+            ];
         }
 
-        if ($penjualan->end_at) {
-            $pesan .= "Selesai: {$penjualan->end_at->format('d/m/Y H:i')}\n";
+        $subtotal = array_reduce($items, fn ($sum, $i) => $sum + $i['subtotal'], 0);
+        $diskonNominal = (float) ($penjualan->diskon_nominal ?? 0);
+        $poinDigunakan = (int) ($penjualan->poin_digunakan ?? 0);
+        $total = max($subtotal - $diskonNominal, 0);
+        $totalPoin = array_reduce($items, fn ($sum, $i) => $sum + ($i['poin'] * $i['qty']), 0);
+
+        $fmtDate = function ($dt) use ($timezone): array {
+            if (! $dt) {
+                return ['tgl' => '-', 'jam' => '-'];
+            }
+            $c = Carbon::parse($dt)->timezone($timezone)->locale('id');
+
+            return [
+                'tgl' => $c->translatedFormat('d M Y'),
+                'jam' => $c->format('H:i'),
+            ];
+        };
+
+        $mulai = $fmtDate($penjualan->start_at);
+        $selesai = $fmtDate($penjualan->end_at);
+        $dicetak = $fmtDate(now());
+
+        $lines = [];
+
+        // ----- Header -----
+        $headerTitle = $printTitle ?: ($cabang?->name ?? '');
+        if ($headerTitle !== '') {
+            $lines[] = $centerLine($headerTitle);
         }
-
-        $pesan .= "====================\n";
-        $pesan .= "DETAIL LAYANAN\n";
-
-        foreach ($penjualan->layanans as $detail) {
-            $pesan .= "\n";
-            $pesan .= ($detail->layananKategori?->name ?? '-')."\n";
-            $pesan .= $detail->name."\n";
-            $pesan .= 'Rp '.number_format($detail->harga, 0, ',', '.')."\n";
+        if ($printTitle && $cabang?->name) {
+            $lines[] = $centerLine($cabang->name);
         }
-
-        $pesan .= "\n====================\n";
-        $pesan .= 'Subtotal: Rp '.number_format($penjualan->subtotalHarga(), 0, ',', '.')."\n";
-        if ((float) $penjualan->diskon_nominal > 0) {
-            $pesan .= 'Diskon: '.$penjualan->labelDiskon().' - Rp '.number_format($penjualan->diskon_nominal, 0, ',', '.')."\n";
+        if ($cabang?->alamat) {
+            foreach ($wrapText($cabang->alamat) as $alamatLine) {
+                $lines[] = $centerLine($alamatLine);
+            }
         }
-        if ((int) $penjualan->poin_digunakan > 0) {
-            $pesan .= 'Poin digunakan: '.(int) $penjualan->poin_digunakan."\n";
+        if ($cabang?->no_telp) {
+            $lines[] = $centerLine('Telp: '.$cabang->no_telp);
         }
-        $pesan .= 'Total: Rp '.number_format($penjualan->totalHarga(), 0, ',', '.')."\n";
+        $lines[] = str_repeat('=', $width);
 
-        if ($penjualan->dp_amount) {
-            $pesan .= 'DP: Rp '.number_format($penjualan->dp_amount, 0, ',', '.')."\n";
+        // ----- Info transaksi -----
+        $lines[] = $lineLR('No', $penjualan->no_invoice ?: '-');
+        $lines[] = $lineLR('Status', strtoupper((string) ($penjualan->status ?: '-')));
+        $lines[] = $lineLR('Tgl', $mulai['tgl']);
+        // $lines[] = $lineLR('Jam', $mulai['jam'].' - '.$selesai['jam']);
+        $lines[] = str_repeat('-', $width);
+
+        // ----- Pelanggan -----
+        $lines[] = $lineLR('Pelanggan', $pelanggan?->name ?: '-');
+        if ($pelanggan?->no_telp) {
+            $lines[] = $lineLR('Telp', $pelanggan->no_telp);
         }
-
-        if ($penjualan->keterangan) {
-            $pesan .= "Keterangan: {$penjualan->keterangan}\n";
+        if ($pelanggan?->is_member) {
+            $lines[] = $lineLR('Member', 'Ya');
         }
+        if ($pelanggan?->name) {
+            $lines[] = $lineLR('Poin terkumpul', (string) ((int) $pelanggan->totalPoin()));
+        }
+        $lines[] = str_repeat('-', $width);
 
-        $pesan .= "\nTerima kasih telah melakukan pemesanan.";
+        // ----- Items -----
+        foreach ($items as $it) {
+            foreach ($wrapText($it['name']) as $nameLine) {
+                $lines[] = $nameLine;
+            }
+            $lines[] = $lineLR(
+                '  '.$it['qty'].' x '.number_format($it['harga'], 0, ',', '.'),
+                number_format($it['subtotal'], 0, ',', '.')
+            );
+        }
+        $lines[] = str_repeat('-', $width);
 
-        $waUrl = "https://wa.me/{$noTelp}?text=".urlencode($pesan);
+        // ----- Total -----
+        if ($diskonNominal > 0) {
+            $lines[] = $lineLR('SUBTOTAL', $rp($subtotal));
+            $lines[] = $lineLR('DISKON', '-'.$rp($diskonNominal));
+        }
+        if ($poinDigunakan > 0) {
+            $lines[] = $lineLR('POIN DIGUNAKAN', (string) $poinDigunakan);
+        }
+        $lines[] = $lineLR('TOTAL', $rp($total));
 
-        return $waUrl;
+        if ($showPoin && $pelanggan?->is_member && $totalPoin > 0) {
+            $lines[] = $lineLR('Poin didapat', (string) $totalPoin);
+        }
+        $lines[] = str_repeat('=', $width);
+
+        // ----- Footer -----
+        $footerLines = is_array($footer) ? $footer : [$footer];
+        foreach ($footerLines as $f) {
+            $lines[] = $centerLine((string) $f);
+        }
+        $lines[] = $centerLine("Di kirim pesan: {$dicetak['tgl']} {$dicetak['jam']}");
+
+        $pesan = "```\n".implode("\n", $lines)."\n```";
+
+        return "https://wa.me/{$noTelp}?text=".urlencode($pesan);
     }
 
     public function cetak(Penjualan $object)
