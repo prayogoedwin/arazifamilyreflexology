@@ -164,22 +164,30 @@
                 });
             }
 
+            // filters
+            const filters = [];
+            for (let c of columnscollect) {
+                if (c.has_filter) {
+                    filters.push(c.name)
+                }
+            }
+
+            console.log(filters)
+
             $('#dynamic-table').DataTable({
                 processing: true,
                 serverSide: true,
-                ajax: "{{ route($table . '.indexTable') }}",
+                ajax: {
+                    url: "{{ route($table . '.indexTable') }}",
+                    data: function(d) {
+                        for (let key of filters) {
+                            d[key] = $(`#filter_${key}`).val();
+                        }
+                    }
+                },
                 columns: columns,
                 order: [
-                    [{
-                            {
-                                (int)($table_order_column ?? 0)
-                            }
-                        }, '{{ ($table_order_dir ?? '
-                        asc ') === '
-                        desc ' ? '
-                        desc ' : '
-                        asc ' }}'
-                    ]
+                    [ "{{ (int)($table_order_column ?? 0) }}", "{{ ($table_order_dir ?? 'asc ') === 'desc ' ? 'desc ' : 'asc ' }}"]
                 ],
                 language: {
                     search: "_INPUT_",

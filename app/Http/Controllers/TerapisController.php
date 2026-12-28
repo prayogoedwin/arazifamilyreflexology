@@ -38,6 +38,10 @@ class TerapisController extends Controller
                 ->select('terapis.*')
                 ->with('cabang');
 
+            if($request->filled('cabang_id')) {
+                $objects->where('cabang_id', $request->cabang_id);
+            }
+
             return DataTables::of($objects)
                 ->addIndexColumn()
 
