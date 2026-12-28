@@ -276,13 +276,13 @@ class TaskController extends Controller
                     }
 
                     if (auth()->user()->hasPermission('edit-tasks')) {
-                        if ($this->canEditPenjualan($row->penjualan)) {
+                        if ($this->canEditTask($row->penjualan)) {
                             $actions .= '<a href="'.route('tasks.edit', $row).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                         }
                     }
 
                     if (auth()->user()->hasPermission('delete-tasks')) {
-                        if ($this->canEditPenjualan($row->penjualan)) {
+                        if ($this->canEditTask($row->penjualan)) {
                             $actions .= '<form action="'.route('tasks.destroy', $row).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
                                 '.csrf_field().method_field('DELETE').'
                                 <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
@@ -361,6 +361,7 @@ class TaskController extends Controller
         return view('tasks.edit', array_merge($structure, [
             'data' => $object,
             'availability' => $availability,
+            'canEdit' => $this->canEditTask($object),
         ]));
     }
 
@@ -488,7 +489,7 @@ class TaskController extends Controller
         return sprintf('%02d:%02d:%02d', $hours, $minutes, $remain);
     }
 
-    private function canEditPenjualan($penjualan): bool
+    private function canEditTask($penjualan): bool
     {
         // jika user adalah owner, admin, atau super-admin, bisa edit penjualan apapun
         if (auth()->user()->hasRoles(['owner', 'admin', 'super-admin'])) {
@@ -519,7 +520,7 @@ class TaskController extends Controller
         if (! auth()->user()?->hasPermission('edit-penjualans')) {
             return $badge;
         }
-        if (! $this->canEditPenjualan($task->penjualan)) {
+        if (! $this->canEditTask($task->penjualan)) {
             return $badge;
         }
 

@@ -22,9 +22,11 @@
         </div>
         <div class="flex gap-2">
             @if(auth()->user()->hasPermission('edit-' . $table))
+            @if($canEdit)
             <a href="{{ route($table . '.edit', ['object' => $task->id]) }}">
                 <x-button type="primary">{{ __('Edit '. $title) }}</x-button>
             </a>
+            @endif
             @endif
 
             

@@ -190,6 +190,7 @@ class PenjualanController extends Controller
             'printWA' => $printWA,
             'diskons' => $diskons,
             'poinTerkumpul' => $poinTerkumpul,
+            'canEdit' => $this->canEditPenjualan($object)
         ]));
     }
 
