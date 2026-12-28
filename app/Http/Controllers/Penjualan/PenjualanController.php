@@ -83,7 +83,7 @@ class PenjualanController extends Controller
             'selected_cabang_data' => $cabang,
         ]);
 
-        return to_route('penjualans.index')->with('status', 'Berhasil memilih cabang: '.$cabang->name);
+        return to_route('penjualans.index')->with('status', 'Berhasil memilih cabang: ' . $cabang->name);
     }
 
     public function exitCabang()
@@ -114,8 +114,8 @@ class PenjualanController extends Controller
 
             // apply filters based on request parameters
             if ($request->filled(['startdate', 'enddate'])) {
-                $start = Carbon::parse($request->startdate)->toDateString();
-                $end = Carbon::parse($request->enddate)->toDateString();
+                $start = Carbon::parse($request->startdate)->startOfDay();
+                $end = Carbon::parse($request->enddate)->endOfDay();
 
                 $penjualans->whereBetween('created_at', [$start, $end]);
             }
@@ -139,21 +139,22 @@ class PenjualanController extends Controller
                     $actions = '';
 
                     if (auth()->user()->hasPermission('show-penjualans')) {
-                        $actions .= '<a href="'.route('penjualans.show', $penjualan).'" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
+                        $actions .= '<a href="' . route('penjualans.show', $penjualan) . '" class="text-green-600 dark:text-green-400 hover:underline mr-3">View</a>';
                     }
 
                     if (auth()->user()->hasPermission('edit-penjualans')) {
                         if ($this->canEditPenjualan($penjualan)) {
-                            $actions .= '<a href="'.route('penjualans.edit', $penjualan).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                            $actions .= '<a href="' . route('penjualans.edit', $penjualan) . '" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
                         }
-
                     }
 
                     if (auth()->user()->hasPermission('delete-penjualans')) {
-                        $actions .= '<form action="'.route('penjualans.destroy', $penjualan).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
-                            '.csrf_field().method_field('DELETE').'
+                        if ($this->canEditPenjualan($penjualan)) {
+                            $actions .= '<form action="' . route('penjualans.destroy', $penjualan) . '" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
+                            ' . csrf_field() . method_field('DELETE') . '
                             <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
-                        </form>';
+                            </form>';
+                        }
                     }
 
                     return $actions;
@@ -213,9 +214,9 @@ class PenjualanController extends Controller
         $noTelp = preg_replace('/[^0-9]/', '', $noTelp);
 
         if (str_starts_with($noTelp, '0')) {
-            $noTelp = '62'.substr($noTelp, 1);
+            $noTelp = '62' . substr($noTelp, 1);
         } elseif (str_starts_with($noTelp, '8')) {
-            $noTelp = '62'.$noTelp;
+            $noTelp = '62' . $noTelp;
         }
 
         $setting = Setting::allAsObject();
@@ -228,14 +229,14 @@ class PenjualanController extends Controller
         $cabang = $penjualan->cabang;
         $pelanggan = $penjualan->pelanggan;
 
-        $rp = fn ($n) => 'Rp '.number_format((float) $n, 0, ',', '.');
+        $rp = fn($n) => 'Rp ' . number_format((float) $n, 0, ',', '.');
         $lineLR = function (string $left, string $right) use ($width): string {
             $space = $width - mb_strlen($left) - mb_strlen($right);
             if ($space <= 0) {
-                return $left.' '.$right;
+                return $left . ' ' . $right;
             }
 
-            return $left.str_repeat(' ', $space).$right;
+            return $left . str_repeat(' ', $space) . $right;
         };
         $wrapText = function (?string $text) use ($width): array {
             $words = preg_split('/\s+/', trim((string) $text), -1, PREG_SPLIT_NO_EMPTY);
@@ -245,7 +246,7 @@ class PenjualanController extends Controller
             $lines = [];
             $cur = '';
             foreach ($words as $w) {
-                $candidate = trim($cur.' '.$w);
+                $candidate = trim($cur . ' ' . $w);
                 if (mb_strlen($candidate) > $width) {
                     if ($cur !== '') {
                         $lines[] = $cur;
@@ -264,7 +265,7 @@ class PenjualanController extends Controller
         $centerLine = function (string $text) use ($width): string {
             $pad = max(0, (int) floor(($width - mb_strlen($text)) / 2));
 
-            return str_repeat(' ', $pad).$text;
+            return str_repeat(' ', $pad) . $text;
         };
 
         $qtyMap = [];
@@ -285,11 +286,11 @@ class PenjualanController extends Controller
             ];
         }
 
-        $subtotal = array_reduce($items, fn ($sum, $i) => $sum + $i['subtotal'], 0);
+        $subtotal = array_reduce($items, fn($sum, $i) => $sum + $i['subtotal'], 0);
         $diskonNominal = (float) ($penjualan->diskon_nominal ?? 0);
         $poinDigunakan = (int) ($penjualan->poin_digunakan ?? 0);
         $total = max($subtotal - $diskonNominal, 0);
-        $totalPoin = array_reduce($items, fn ($sum, $i) => $sum + ($i['poin'] * $i['qty']), 0);
+        $totalPoin = array_reduce($items, fn($sum, $i) => $sum + ($i['poin'] * $i['qty']), 0);
 
         $fmtDate = function ($dt) use ($timezone): array {
             if (! $dt) {
@@ -323,7 +324,7 @@ class PenjualanController extends Controller
             }
         }
         if ($cabang?->no_telp) {
-            $lines[] = $centerLine('Telp: '.$cabang->no_telp);
+            $lines[] = $centerLine('Telp: ' . $cabang->no_telp);
         }
         $lines[] = str_repeat('=', $width);
 
@@ -353,7 +354,7 @@ class PenjualanController extends Controller
                 $lines[] = $nameLine;
             }
             $lines[] = $lineLR(
-                '  '.$it['qty'].' x '.number_format($it['harga'], 0, ',', '.'),
+                '  ' . $it['qty'] . ' x ' . number_format($it['harga'], 0, ',', '.'),
                 number_format($it['subtotal'], 0, ',', '.')
             );
         }
@@ -362,7 +363,7 @@ class PenjualanController extends Controller
         // ----- Total -----
         if ($diskonNominal > 0) {
             $lines[] = $lineLR('SUBTOTAL', $rp($subtotal));
-            $lines[] = $lineLR('DISKON', '-'.$rp($diskonNominal));
+            $lines[] = $lineLR('DISKON', '-' . $rp($diskonNominal));
         }
         if ($poinDigunakan > 0) {
             $lines[] = $lineLR('POIN DIGUNAKAN', (string) $poinDigunakan);
@@ -381,9 +382,9 @@ class PenjualanController extends Controller
         }
         $lines[] = $centerLine("Di kirim pesan: {$dicetak['tgl']} {$dicetak['jam']}");
 
-        $pesan = "```\n".implode("\n", $lines)."\n```";
+        $pesan = "```\n" . implode("\n", $lines) . "\n```";
 
-        return "https://wa.me/{$noTelp}?text=".urlencode($pesan);
+        return "https://wa.me/{$noTelp}?text=" . urlencode($pesan);
     }
 
     public function cetak(Penjualan $object)
@@ -394,14 +395,14 @@ class PenjualanController extends Controller
             ->setPaper('a4', 'portrait');
 
         // Stream untuk melihat di browser, atau download() untuk langsung unduh
-        return $pdf->download('Nota-'.$penjualan->no_invoice.'.pdf');
+        return $pdf->download('Nota-' . $penjualan->no_invoice . '.pdf');
     }
 
     public function storePembayaran(Request $request, $object)
     {
         $request->validate([
             'nominal' => 'required|numeric|min:1',
-            'metode' => ['required', 'in:'.implode(',', array_keys(PenjualanPembayaran::METODE))],
+            'metode' => ['required', 'in:' . implode(',', array_keys(PenjualanPembayaran::METODE))],
         ]);
 
         $penjualan = Penjualan::findOrFail($object);
@@ -432,7 +433,7 @@ class PenjualanController extends Controller
     public function complete(Penjualan $object): RedirectResponse
     {
         $object->load(['details.layanan', 'penjualanPembayarans', 'pelanggan']);
-        $showUrl = route('penjualans.show', $object).'#pembayaran';
+        $showUrl = route('penjualans.show', $object) . '#pembayaran';
 
         if ($object->status === 'cancelled') {
             return redirect()
@@ -484,7 +485,7 @@ class PenjualanController extends Controller
         $layanans = Layanan::query()->with('layananKategori')->get();
         $layanan_options = [];
         foreach ($layanans as $layanan) {
-            $layanan_options[$layanan->id] = $layanan->layananKategori->name.' '.$layanan->name;
+            $layanan_options[$layanan->id] = $layanan->layananKategori->name . ' ' . $layanan->name;
         }
         $layanan_data = [];
 
@@ -500,7 +501,7 @@ class PenjualanController extends Controller
         $poinPelanggan = Pelanggan::query()
             ->withSum('pelangganPoin as total_poin', 'poin')
             ->get(['id'])
-            ->mapWithKeys(fn (Pelanggan $pelanggan) => [(string) $pelanggan->id => (int) ($pelanggan->total_poin ?? 0)])
+            ->mapWithKeys(fn(Pelanggan $pelanggan) => [(string) $pelanggan->id => (int) ($pelanggan->total_poin ?? 0)])
             ->all();
 
         return view('penjualans.create', array_merge($structure, [
@@ -521,7 +522,7 @@ class PenjualanController extends Controller
 
             'details' => ['required', 'array', 'min:1'],
             'pembayaran_pertama' => ['nullable', 'numeric', 'min:0'],
-            'metode_pembayaran' => ['nullable', Rule::requiredIf(fn () => (float) $request->pembayaran_pertama > 0), 'in:'.implode(',', array_keys(PenjualanPembayaran::METODE))],
+            'metode_pembayaran' => ['nullable', Rule::requiredIf(fn() => (float) $request->pembayaran_pertama > 0), 'in:' . implode(',', array_keys(PenjualanPembayaran::METODE))],
             'diskon_id' => ['nullable', 'integer'],
             'poin_digunakan' => ['nullable', 'integer', 'min:0'],
 
@@ -579,7 +580,7 @@ class PenjualanController extends Controller
                                 'penjualan_id' => $penjualan->id,
                                 'poin' => $poin,
                                 'tanggal_dapat' => now(),
-                                'keterangan' => 'Poin dari order '.$penjualan->no_invoice,
+                                'keterangan' => 'Poin dari order ' . $penjualan->no_invoice,
                             ]);
                         }
                     }
@@ -596,8 +597,8 @@ class PenjualanController extends Controller
 
             // buat task
             $task = Task::create([
-                'title' => $penjualan->no_invoice.' #'.$penjualan->pelanggan->name,
-                'keterangan' => 'Task untuk Order #'.$penjualan->no_invoice,
+                'title' => $penjualan->no_invoice . ' #' . $penjualan->pelanggan->name,
+                'keterangan' => 'Task untuk Order #' . $penjualan->no_invoice,
                 'penjualan_id' => $penjualan->id,
                 'cabang_id' => $penjualan->cabang_id,
                 'start_at' => $penjualan->start_at,
@@ -616,7 +617,7 @@ class PenjualanController extends Controller
         $layanans = Layanan::query()->with('layananKategori')->get();
         $layanan_options = [];
         foreach ($layanans as $layanan) {
-            $layanan_options[$layanan->id] = $layanan->layananKategori->name.' '.$layanan->name;
+            $layanan_options[$layanan->id] = $layanan->layananKategori->name . ' ' . $layanan->name;
         }
         $layanan_data = [];
 
@@ -643,8 +644,10 @@ class PenjualanController extends Controller
         ]);
 
         DB::transaction(function () use ($validatedData, $object) {
-            if ((int) $object->poin_digunakan > 0
-                && (int) ($validatedData['pelanggan_id'] ?? 0) !== (int) $object->pelanggan_id) {
+            if (
+                (int) $object->poin_digunakan > 0
+                && (int) ($validatedData['pelanggan_id'] ?? 0) !== (int) $object->pelanggan_id
+            ) {
                 throw ValidationException::withMessages([
                     'pelanggan_id' => 'Pelanggan tidak bisa diganti karena poin sudah dipakai di order ini.',
                 ]);
@@ -694,7 +697,7 @@ class PenjualanController extends Controller
                                 'penjualan_id' => $object->id,
                                 'poin' => $poin,
                                 'tanggal_dapat' => now(),
-                                'keterangan' => 'Poin dari order '.$object->no_invoice,
+                                'keterangan' => 'Poin dari order ' . $object->no_invoice,
                             ]);
                         }
                     }
@@ -724,7 +727,7 @@ class PenjualanController extends Controller
 
         $sudahDapat = PelangganPoin::query()
             ->where('penjualan_id', $penjualan->id)
-            ->where('keterangan', 'Poin dari order '.$penjualan->no_invoice)
+            ->where('keterangan', 'Poin dari order ' . $penjualan->no_invoice)
             ->exists();
 
         if ($sudahDapat) {
@@ -742,7 +745,7 @@ class PenjualanController extends Controller
                 'penjualan_id' => $penjualan->id,
                 'poin' => $layanan->poin ?? 0,
                 'tanggal_dapat' => now(),
-                'keterangan' => 'Poin dari order '.$penjualan->no_invoice,
+                'keterangan' => 'Poin dari order ' . $penjualan->no_invoice,
             ]);
         }
     }

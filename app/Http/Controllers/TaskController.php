@@ -276,14 +276,18 @@ class TaskController extends Controller
                     }
 
                     if (auth()->user()->hasPermission('edit-tasks')) {
-                        $actions .= '<a href="'.route('tasks.edit', $row).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                        if ($this->canEditPenjualan($row->penjualan)) {
+                            $actions .= '<a href="'.route('tasks.edit', $row).'" class="text-blue-600 dark:text-blue-400 hover:underline mr-3">Edit</a>';
+                        }
                     }
 
                     if (auth()->user()->hasPermission('delete-tasks')) {
-                        $actions .= '<form action="'.route('tasks.destroy', $row).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
-                            '.csrf_field().method_field('DELETE').'
-                            <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
-                        </form>';
+                        if ($this->canEditPenjualan($row->penjualan)) {
+                            $actions .= '<form action="'.route('tasks.destroy', $row).'" method="POST" class="inline" onsubmit="return confirm(\'Are you sure?\')">
+                                '.csrf_field().method_field('DELETE').'
+                                <button type="submit" class="text-red-600 dark:text-red-400 hover:underline">Delete</button>
+                            </form>';
+                        }
                     }
 
                     return $actions;
@@ -484,6 +488,17 @@ class TaskController extends Controller
         return sprintf('%02d:%02d:%02d', $hours, $minutes, $remain);
     }
 
+    private function canEditPenjualan($penjualan): bool
+    {
+        // jika user adalah owner, admin, atau super-admin, bisa edit penjualan apapun
+        if (auth()->user()->hasRoles(['owner', 'admin', 'super-admin'])) {
+            return true;
+        }
+
+        //jika status penjualan completed, tidak bisa di edit
+        return $penjualan->status !== 'completed';
+    }
+
     private function statusBadge(Task $task): string
     {
         if (! $task->penjualan) {
@@ -499,7 +514,18 @@ class TaskController extends Controller
             default => 'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300',
         };
 
-        return '<span class="inline-flex whitespace-nowrap px-3 py-1 text-xs font-bold rounded-full '.$class.'">'.$label.'</span>';
+        $badge = '<span class="inline-flex whitespace-nowrap px-3 py-1 text-xs font-bold rounded-full '.$class.'">'.$label.'</span>';
+
+        if (! auth()->user()?->hasPermission('edit-penjualans')) {
+            return $badge;
+        }
+        if (! $this->canEditPenjualan($task->penjualan)) {
+            return $badge;
+        }
+
+        $url = e(route('penjualans.edit', $task->penjualan));
+
+        return '<a href="'.$url.'" rel="noopener noreferrer" class="cursor-pointer">'.$badge.'</a>';
     }
 
     private function pembayaranBadge(Task $task): string
@@ -521,7 +547,7 @@ class TaskController extends Controller
 
         $url = e(route('penjualans.show', $task->penjualan).'#pembayaran');
 
-        return '<a href="'.$url.'" target="_blank" rel="noopener noreferrer" class="cursor-pointer">'.$badge.'</a>';
+        return '<a href="'.$url.'" rel="noopener noreferrer" class="cursor-pointer">'.$badge.'</a>';
     }
 
     private function formatRentang(Carbon $start, Carbon $end): string
