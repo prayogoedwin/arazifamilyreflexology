@@ -50,7 +50,10 @@ class PenjualanController extends Controller
 
             $structure = (new Penjualan)->structure();
 
-            return view('penjualans.index', $structure, ['canExitCabang' => $canExitCabang]);
+            $startDate = Carbon::now()->startOfDay();
+            $endDate = Carbon::now()->endOfDay();
+
+            return view('penjualans.index', $structure, ['canExitCabang' => $canExitCabang, 'startDate' => $startDate, 'endDate' => $endDate]);
         }
 
         return redirect()->route('penjualans.pilihCabang');
