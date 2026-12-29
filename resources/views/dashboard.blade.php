@@ -258,6 +258,19 @@
                             </select>
                         </div>
                     </div>
+                    <div class="flex-1">
+                        <label for="filter_ruang_id" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Ruang
+                        </label>
+                        <div class="relative">
+                            <select id="filter_ruang_id" name="filter_ruang_id" class="block w-full px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-colors">
+                                <option value="">Semua Ruang</option>
+                                @foreach ($ruangs as $ruang)
+                                    <option value="{{ $ruang->id }}">{{ $ruang->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 max-w-3xl">
@@ -339,6 +352,19 @@
                                 <option value="booked">Booked</option>
                                 <option value="busy">Busy</option>
                                 <option value="not_ready">Not Ready</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex-1">
+                        <label for="filter_terapis_id" class="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                            Terapis
+                        </label>
+                        <div class="relative">
+                            <select id="filter_terapis_id" name="filter_terapis_id" class="block w-full px-3 py-2 text-sm text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-colors">
+                                <option value="">Semua Terapis</option>
+                                @foreach ($terapisList as $terapis)
+                                    <option value="{{ $terapis->id }}">{{ $terapis->name }}</option>
+                                @endforeach
                             </select>
                         </div>
                     </div>
@@ -832,6 +858,7 @@
                         d.cabangId = "{{$selectedCabangId ?? ''}}"
                         d.tanggal = "{{ $selectedDate }}"
                         d.status = $('#filter_ruang_status').val();
+                        d.ruang_id = $('#filter_ruang_id').val();
                     }
                 },
                 columns: columnRuangs,
@@ -886,6 +913,7 @@
                         d.cabangId = "{{$selectedCabangId ?? ''}}"
                         d.tanggal = "{{ $selectedDate }}"
                         d.status = $('#filter_terapis_status').val();
+                        d.terapis_id = $('#filter_terapis_id').val();
                     }
                 },
                 columns: columnTerapis,
@@ -904,24 +932,26 @@
 
         function reloadRuangTable() {
             $('#ruang_table').DataTable().ajax.reload();
-            const hasFilter = $('#filter_ruang_status').val() !== '';
+            const hasFilter = $('#filter_ruang_status').val() !== '' || $('#filter_ruang_id').val() !== '';
             document.getElementById('reset-ruang-filter-button').classList.toggle('hidden', !hasFilter);
         }
 
         function resetRuangFilter() {
             $('#filter_ruang_status').val('');
+            $('#filter_ruang_id').val('');
             $('#ruang_table').DataTable().ajax.reload();
             document.getElementById('reset-ruang-filter-button').classList.add('hidden');
         }
 
         function reloadTerapisTable() {
             $('#terapis_table').DataTable().ajax.reload();
-            const hasFilter = $('#filter_terapis_status').val() !== '';
+            const hasFilter = $('#filter_terapis_status').val() !== '' || $('#filter_terapis_id').val() !== '';
             document.getElementById('reset-terapis-filter-button').classList.toggle('hidden', !hasFilter);
         }
 
         function resetTerapisFilter() {
             $('#filter_terapis_status').val('');
+            $('#filter_terapis_id').val('');
             $('#terapis_table').DataTable().ajax.reload();
             document.getElementById('reset-terapis-filter-button').classList.add('hidden');
         }

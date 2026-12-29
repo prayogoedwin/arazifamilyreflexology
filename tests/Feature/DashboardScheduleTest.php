@@ -320,6 +320,41 @@ class DashboardScheduleTest extends TestCase
 
             $this->assertSame($expectedIds, $filteredIds);
         }
+
+        $filteredByTerapis = collect($this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabangA->id])
+            ->getJson(route('dashboard.terapis-table', [
+                'tanggal' => '2026-12-21',
+                'cabangId' => $cabangA->id,
+                'terapis_id' => $booked->id,
+            ]), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertOk()
+            ->json('data'))
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([$booked->id], $filteredByTerapis);
+
+        $roomA = $this->makeRoom($kasir, $cabangA, 'Ruang Satu');
+        $this->makeRoom($kasir, $cabangA, 'Ruang Dua');
+
+        $filteredByRuang = collect($this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabangA->id])
+            ->getJson(route('dashboard.ruang-table', [
+                'tanggal' => '2026-12-21',
+                'cabangId' => $cabangA->id,
+                'ruang_id' => $roomA->id,
+            ]), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertOk()
+            ->json('data'))
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([$roomA->id], $filteredByRuang);
     }
 
     private function makeRoom(User $user, Cabang $cabang, string $name): Ruang

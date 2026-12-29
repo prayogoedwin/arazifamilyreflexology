@@ -39,6 +39,14 @@ class DashboardController extends Controller
         $selectedCabangNama = $selectedCabangId
             ? optional($cabangs->firstWhere('id', $selectedCabangId))->name
             : null;
+        $ruangs = Ruang::query()
+            ->when($selectedCabangId, fn ($query) => $query->where('cabang_id', $selectedCabangId))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $terapisList = Terapis::query()
+            ->when($selectedCabangId, fn ($query) => $query->where('cabang_id', $selectedCabangId))
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         $totalOrders = (clone $orders)->count();
         $countComplete = (clone $orders)->where('status', 'completed')->count();
@@ -71,7 +79,9 @@ class DashboardController extends Controller
             'selectedCabangId',
             'selectedCabangNama',
             'bisaPilihCabang',
-            'jadwal'
+            'jadwal',
+            'ruangs',
+            'terapisList'
         ));
     }
 
@@ -92,6 +102,10 @@ class DashboardController extends Controller
         }]);
 
         $this->applyCabangFilter($query, $cabangId);
+
+        if ($request->filled('ruang_id')) {
+            $query->where('id', $request->input('ruang_id'));
+        }
 
         $status = $request->input('status');
         if ($status === 'available') {
@@ -140,6 +154,10 @@ class DashboardController extends Controller
         }]);
 
         $this->applyCabangFilter($query, $cabangId);
+
+        if ($request->filled('terapis_id')) {
+            $query->where('id', $request->input('terapis_id'));
+        }
 
         $status = $request->input('status');
         if (in_array($status, ['not_ready', 'not ready'], true)) {
