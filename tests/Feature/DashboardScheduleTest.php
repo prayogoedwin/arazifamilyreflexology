@@ -227,6 +227,101 @@ class DashboardScheduleTest extends TestCase
         return [$user, $cabangA, $cabangB];
     }
 
+    public function test_therapist_table_statuses_and_filters(): void
+    {
+        [$kasir, $cabangA] = $this->makeBranchUsers();
+        $this->actingAs($kasir);
+
+        $available = $this->makeTerapis($kasir, $cabangA, 'Ready Free');
+        $busy = $this->makeTerapis($kasir, $cabangA, 'Ready Busy');
+        $booked = $this->makeTerapis($kasir, $cabangA, 'Ready Booked');
+        $notReady = Terapis::create([
+            'cabang_id' => $cabangA->id,
+            'name' => 'Off Duty',
+            'nik' => fake()->numerify('############'),
+            'alamat' => 'Jl. Contoh',
+            'status' => 'Not Ready',
+            'created_by' => $kasir->id,
+        ]);
+
+        // Past task earlier today should still make Ready Free "available"
+        $pastBooking = $this->makeBooking($kasir, $cabangA, 'completed', '2026-12-21 09:00:00', '2026-12-21 10:00:00');
+        $pastTask = Task::create([
+            'title' => 'Past task',
+            'penjualan_id' => $pastBooking->id,
+            'cabang_id' => $cabangA->id,
+            'start_at' => '2026-12-21 09:00:00',
+            'end_at' => '2026-12-21 10:00:00',
+            'created_by' => $kasir->id,
+        ]);
+        $pastTask->terapis()->sync([$available->id]);
+
+        // Active task now -> "busy"
+        $activeBooking = $this->makeBooking($kasir, $cabangA, 'in_progress', '2026-12-21 13:00:00', '2026-12-21 14:30:00');
+        $activeTask = Task::create([
+            'title' => 'Active task',
+            'penjualan_id' => $activeBooking->id,
+            'cabang_id' => $cabangA->id,
+            'start_at' => '2026-12-21 13:00:00',
+            'end_at' => '2026-12-21 14:30:00',
+            'created_by' => $kasir->id,
+        ]);
+        $activeTask->terapis()->sync([$busy->id]);
+
+        // Upcoming task later today -> "booked"
+        $upcomingBooking = $this->makeBooking($kasir, $cabangA, 'booking', '2026-12-21 16:00:00', '2026-12-21 17:00:00');
+        $upcomingTask = Task::create([
+            'title' => 'Upcoming task',
+            'penjualan_id' => $upcomingBooking->id,
+            'cabang_id' => $cabangA->id,
+            'start_at' => '2026-12-21 16:00:00',
+            'end_at' => '2026-12-21 17:00:00',
+            'created_by' => $kasir->id,
+        ]);
+        $upcomingTask->terapis()->sync([$booked->id]);
+
+        $this->travelTo('2026-12-21 13:30:00');
+
+        $rows = collect($this->actingAs($kasir)
+            ->withSession(['selected_cabang_id' => $cabangA->id])
+            ->getJson(route('dashboard.terapis-table', [
+                'tanggal' => '2026-12-21',
+                'cabangId' => $cabangA->id,
+            ]), [
+                'X-Requested-With' => 'XMLHttpRequest',
+            ])
+            ->assertOk()
+            ->json('data'));
+
+        $this->assertSame('available', $rows->firstWhere('id', $available->id)['status']);
+        $this->assertSame('busy', $rows->firstWhere('id', $busy->id)['status']);
+        $this->assertSame('booked', $rows->firstWhere('id', $booked->id)['status']);
+        $this->assertSame('not ready', $rows->firstWhere('id', $notReady->id)['status']);
+
+        foreach ([
+            'available' => [$available->id],
+            'busy' => [$busy->id],
+            'booked' => [$booked->id],
+            'not_ready' => [$notReady->id],
+        ] as $filter => $expectedIds) {
+            $filteredIds = collect($this->actingAs($kasir)
+                ->withSession(['selected_cabang_id' => $cabangA->id])
+                ->getJson(route('dashboard.terapis-table', [
+                    'tanggal' => '2026-12-21',
+                    'cabangId' => $cabangA->id,
+                    'status' => $filter,
+                ]), [
+                    'X-Requested-With' => 'XMLHttpRequest',
+                ])
+                ->assertOk()
+                ->json('data'))
+                ->pluck('id')
+                ->all();
+
+            $this->assertSame($expectedIds, $filteredIds);
+        }
+    }
+
     private function makeRoom(User $user, Cabang $cabang, string $name): Ruang
     {
         return Ruang::create([

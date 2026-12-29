@@ -338,6 +338,7 @@
                                 <option value="available">Available</option>
                                 <option value="booked">Booked</option>
                                 <option value="busy">Busy</option>
+                                <option value="not_ready">Not Ready</option>
                             </select>
                         </div>
                     </div>

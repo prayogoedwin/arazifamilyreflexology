@@ -77,16 +77,6 @@ class DashboardController extends Controller
 
     public function ruangTable(Request $request)
     {
-        return $this->scheduleTableResponse(Ruang::class, $request);
-    }
-
-    public function terapisTable(Request $request)
-    {
-        return $this->scheduleTableResponse(Terapis::class, $request);
-    }
-
-    private function scheduleTableResponse(string $modelClass, Request $request)
-    {
         $cabangId = CabangScope::resolveSelectedCabangId($request, auth()->user());
         $date = $request->input('tanggal', now()->toDateString());
         $dayStart = Carbon::parse($date)->startOfDay();
@@ -94,25 +84,14 @@ class DashboardController extends Controller
         $now = now();
         $isToday = $dayStart->isSameDay($now);
 
-        $taskFilter = function ($taskQuery) use ($dayStart, $dayEnd) {
-            $taskQuery->where('start_at', '<=', $dayEnd)
-                ->where('end_at', '>=', $dayStart)
-                ->where(function ($statusQuery) {
-                    $statusQuery->whereNull('penjualan_id')
-                        ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
-                });
-        };
+        $taskFilter = $this->makeTaskFilter($dayStart, $dayEnd);
 
-        $query = $modelClass::query()->with(['tasks' => function ($taskQuery) use ($taskFilter) {
+        $query = Ruang::query()->with(['tasks' => function ($taskQuery) use ($taskFilter) {
             $taskFilter($taskQuery);
             $taskQuery->orderBy('start_at');
         }]);
 
-        if ($cabangId) {
-            $query->where('cabang_id', $cabangId);
-        } elseif (! CabangScope::canSelectCabang(auth()->user())) {
-            $query->whereRaw('1 = 0');
-        }
+        $this->applyCabangFilter($query, $cabangId);
 
         $status = $request->input('status');
         if ($status === 'available') {
@@ -137,14 +116,99 @@ class DashboardController extends Controller
         }
 
         return DataTables::of($query)
-            ->addColumn('status', fn ($row) => $this->scheduleStatus($row->tasks, $now, $isToday))
+            ->addColumn('status', fn ($row) => $this->ruangScheduleStatus($row->tasks, $now, $isToday))
             ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
             ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
             ->rawColumns(['mulai', 'selesai'])
             ->make(true);
     }
 
-    private function scheduleStatus($tasks, Carbon $now, bool $isToday): string
+    public function terapisTable(Request $request)
+    {
+        $cabangId = CabangScope::resolveSelectedCabangId($request, auth()->user());
+        $date = $request->input('tanggal', now()->toDateString());
+        $dayStart = Carbon::parse($date)->startOfDay();
+        $dayEnd = Carbon::parse($date)->endOfDay();
+        $now = now();
+        $isToday = $dayStart->isSameDay($now);
+
+        $taskFilter = $this->makeTaskFilter($dayStart, $dayEnd);
+
+        $query = Terapis::query()->with(['tasks' => function ($taskQuery) use ($taskFilter) {
+            $taskFilter($taskQuery);
+            $taskQuery->orderBy('start_at');
+        }]);
+
+        $this->applyCabangFilter($query, $cabangId);
+
+        $status = $request->input('status');
+        if (in_array($status, ['not_ready', 'not ready'], true)) {
+            $query->where('status', '!=', 'Ready');
+        } elseif ($status === 'available') {
+            $query->where('status', 'Ready');
+            if ($isToday) {
+                $query->whereDoesntHave('tasks', function ($q) use ($taskFilter, $now) {
+                    $taskFilter($q);
+                    $q->where('end_at', '>=', $now);
+                });
+            } else {
+                $query->whereDoesntHave('tasks', $taskFilter);
+            }
+        } elseif ($status === 'busy') {
+            if (! $isToday) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where('status', 'Ready')
+                    ->whereHas('tasks', function ($q) use ($taskFilter, $now) {
+                        $taskFilter($q);
+                        $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                    });
+            }
+        } elseif ($status === 'booked') {
+            $query->where('status', 'Ready');
+            if ($isToday) {
+                $query->whereHas('tasks', function ($q) use ($taskFilter, $now) {
+                    $taskFilter($q);
+                    $q->where('start_at', '>', $now);
+                })->whereDoesntHave('tasks', function ($q) use ($taskFilter, $now) {
+                    $taskFilter($q);
+                    $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                });
+            } else {
+                $query->whereHas('tasks', $taskFilter);
+            }
+        }
+
+        return DataTables::of($query)
+            ->addColumn('status', fn ($row) => $this->terapisScheduleStatus($row, $now, $isToday))
+            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
+            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
+            ->rawColumns(['mulai', 'selesai'])
+            ->make(true);
+    }
+
+    private function makeTaskFilter(Carbon $dayStart, Carbon $dayEnd): \Closure
+    {
+        return function ($taskQuery) use ($dayStart, $dayEnd) {
+            $taskQuery->where('start_at', '<=', $dayEnd)
+                ->where('end_at', '>=', $dayStart)
+                ->where(function ($statusQuery) {
+                    $statusQuery->whereNull('penjualan_id')
+                        ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
+                });
+        };
+    }
+
+    private function applyCabangFilter($query, ?int $cabangId): void
+    {
+        if ($cabangId) {
+            $query->where('cabang_id', $cabangId);
+        } elseif (! CabangScope::canSelectCabang(auth()->user())) {
+            $query->whereRaw('1 = 0');
+        }
+    }
+
+    private function ruangScheduleStatus($tasks, Carbon $now, bool $isToday): string
     {
         if ($tasks->isEmpty()) {
             return 'available';
@@ -155,6 +219,29 @@ class DashboardController extends Controller
         }
 
         return 'booked';
+    }
+
+    private function terapisScheduleStatus(Terapis $terapis, Carbon $now, bool $isToday): string
+    {
+        if ($terapis->status !== 'Ready') {
+            return 'not ready';
+        }
+
+        $tasks = $terapis->tasks;
+
+        if ($isToday) {
+            if ($tasks->contains(fn ($task) => $task->start_at <= $now && $task->end_at >= $now)) {
+                return 'busy';
+            }
+
+            if ($tasks->contains(fn ($task) => $task->start_at > $now)) {
+                return 'booked';
+            }
+
+            return 'available';
+        }
+
+        return $tasks->isEmpty() ? 'available' : 'booked';
     }
 
     private function scheduleTimes($tasks, string $field): string
