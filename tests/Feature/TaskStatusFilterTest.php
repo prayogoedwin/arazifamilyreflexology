@@ -63,7 +63,7 @@ class TaskStatusFilterTest extends TestCase
         $this->assertStringContainsString('Lunas', $progressRow['status_bayar']);
         $this->assertStringNotContainsString('Belum Lunas', $progressRow['status_bayar']);
         $this->assertStringContainsString(route('penjualans.show', $booking).'#pembayaran', $bookingRow['status_bayar']);
-        $this->assertStringContainsString('target="_blank"', $bookingRow['status_bayar']);
+        // $this->assertStringContainsString('target="_blank"', $bookingRow['status_bayar']); //sekarang tidak perlu ke tab baru
         $this->assertStringContainsString(route('penjualans.show', $progress).'#pembayaran', $progressRow['status_bayar']);
     }
 

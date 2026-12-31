@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Pivot\TaskRuang;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -140,15 +141,19 @@ class Ruang extends Model
 
     public function tasks()
     {
-        return $this->belongsToMany(Task::class, 'task_ruangs', 'ruang_id', 'task_id');
+        return $this->belongsToMany(Task::class, 'task_ruangs', 'ruang_id', 'task_id')
+            ->withPivot(['id', 'start_at', 'end_at']);
+    }
+
+    public function taskRuangs()
+    {
+        return $this->hasMany(TaskRuang::class, 'ruang_id');
     }
 
     public function status()
     {
-        //jika ada task yang task->start_at dan end_at mencakup waktu sekarang, maka statusnya 'in_progress'
-        $currentTime = now();
-
-        $inProgressTask = $this->tasks()->where('start_at', '<=', $currentTime)->where('end_at', '>=', $currentTime)->first();
+        //jika ada task_ruangs yang start_at dan end_at mencakup waktu sekarang, maka statusnya 'busy'
+        $inProgressTask = $this->currentTask();
         if ($inProgressTask) {
             return 'busy';
         }
@@ -158,7 +163,11 @@ class Ruang extends Model
     public function currentTask()
     {
         $currentTime = now();
-        return $this->tasks()->where('start_at', '<=', $currentTime)->where('end_at', '>=', $currentTime)->first();
+
+        return $this->tasks()
+            ->whereRaw('COALESCE(task_ruangs.start_at, tasks.start_at) <= ?', [$currentTime])
+            ->whereRaw('COALESCE(task_ruangs.end_at, tasks.end_at) >= ?', [$currentTime])
+            ->first();
     }
 
 

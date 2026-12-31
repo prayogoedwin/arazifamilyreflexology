@@ -57,16 +57,33 @@ class DashboardController extends Controller
         $dayStart = Carbon::parse($selectedDate)->startOfDay();
         $dayEnd = Carbon::parse($selectedDate)->endOfDay();
         $jadwal = Task::query()
-            ->with(['ruangs:id,name', 'terapis:id,name', 'penjualan:id,status,no_invoice'])
-            ->where('start_at', '<=', $dayEnd)
-            ->where('end_at', '>=', $dayStart)
+            ->with([
+                'taskRuangs.ruang:id,name',
+                'taskTerapis.terapis:id,name',
+                'ruangs:id,name',
+                'terapis:id,name',
+                'penjualan:id,status,no_invoice',
+            ])
+            ->where(function ($dateQuery) use ($dayStart, $dayEnd) {
+                $dateQuery->whereHas('taskRuangs', function ($rq) use ($dayStart, $dayEnd) {
+                    $rq->where('start_at', '<=', $dayEnd)->where('end_at', '>=', $dayStart);
+                })->orWhereHas('taskTerapis', function ($tq) use ($dayStart, $dayEnd) {
+                    $tq->where('start_at', '<=', $dayEnd)->where('end_at', '>=', $dayStart);
+                })->orWhere(function ($fallback) use ($dayStart, $dayEnd) {
+                    $fallback->whereDoesntHave('taskRuangs', fn ($rq) => $rq->whereNotNull('start_at'))
+                        ->whereDoesntHave('taskTerapis', fn ($tq) => $tq->whereNotNull('start_at'))
+                        ->where('start_at', '<=', $dayEnd)
+                        ->where('end_at', '>=', $dayStart);
+                });
+            })
             ->where(function ($statusQuery) {
                 $statusQuery->whereNull('penjualan_id')
                     ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
             })
             ->when($selectedCabangId, fn ($query) => $query->where('cabang_id', $selectedCabangId))
-            ->orderBy('start_at')
-            ->get();
+            ->get()
+            ->sortBy(fn (Task $task) => $task->effectiveStartAt()?->getTimestamp() ?? PHP_INT_MAX)
+            ->values();
 
         return view('dashboard', compact(
             'totalOrders',
@@ -94,11 +111,11 @@ class DashboardController extends Controller
         $now = now();
         $isToday = $dayStart->isSameDay($now);
 
-        $taskFilter = $this->makeTaskFilter($dayStart, $dayEnd);
+        $slotFilter = $this->makePivotSlotFilter($dayStart, $dayEnd);
 
-        $query = Ruang::query()->with(['tasks' => function ($taskQuery) use ($taskFilter) {
-            $taskFilter($taskQuery);
-            $taskQuery->orderBy('start_at');
+        $query = Ruang::query()->with(['taskRuangs' => function ($slotQuery) use ($slotFilter) {
+            $slotFilter($slotQuery);
+            $slotQuery->with('task:id,start_at,end_at')->orderBy('start_at')->orderBy('id');
         }]);
 
         $this->applyCabangFilter($query, $cabangId);
@@ -109,30 +126,30 @@ class DashboardController extends Controller
 
         $status = $request->input('status');
         if ($status === 'available') {
-            $query->whereDoesntHave('tasks', $taskFilter);
+            $query->whereDoesntHave('taskRuangs', $slotFilter);
         } elseif ($status === 'busy') {
             if (! $isToday) {
                 $query->whereRaw('1 = 0');
             } else {
-                $query->whereHas('tasks', function ($q) use ($taskFilter, $now) {
-                    $taskFilter($q);
-                    $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                $query->whereHas('taskRuangs', function ($q) use ($slotFilter, $now) {
+                    $slotFilter($q);
+                    $this->applySlotActiveAt($q, $now);
                 });
             }
         } elseif ($status === 'booked') {
-            $query->whereHas('tasks', $taskFilter);
+            $query->whereHas('taskRuangs', $slotFilter);
             if ($isToday) {
-                $query->whereDoesntHave('tasks', function ($q) use ($taskFilter, $now) {
-                    $taskFilter($q);
-                    $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                $query->whereDoesntHave('taskRuangs', function ($q) use ($slotFilter, $now) {
+                    $slotFilter($q);
+                    $this->applySlotActiveAt($q, $now);
                 });
             }
         }
 
         return DataTables::of($query)
-            ->addColumn('status', fn ($row) => $this->ruangScheduleStatus($row->tasks, $now, $isToday))
-            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
-            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
+            ->addColumn('status', fn ($row) => $this->ruangScheduleStatus($row->taskRuangs, $now, $isToday))
+            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->taskRuangs, 'start_at'))
+            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->taskRuangs, 'end_at'))
             ->rawColumns(['mulai', 'selesai'])
             ->make(true);
     }
@@ -146,11 +163,11 @@ class DashboardController extends Controller
         $now = now();
         $isToday = $dayStart->isSameDay($now);
 
-        $taskFilter = $this->makeTaskFilter($dayStart, $dayEnd);
+        $slotFilter = $this->makePivotSlotFilter($dayStart, $dayEnd);
 
-        $query = Terapis::query()->with(['tasks' => function ($taskQuery) use ($taskFilter) {
-            $taskFilter($taskQuery);
-            $taskQuery->orderBy('start_at');
+        $query = Terapis::query()->with(['taskTerapis' => function ($slotQuery) use ($slotFilter) {
+            $slotFilter($slotQuery);
+            $slotQuery->with('task:id,start_at,end_at')->orderBy('start_at')->orderBy('id');
         }]);
 
         $this->applyCabangFilter($query, $cabangId);
@@ -165,56 +182,110 @@ class DashboardController extends Controller
         } elseif ($status === 'available') {
             $query->where('status', 'Ready');
             if ($isToday) {
-                $query->whereDoesntHave('tasks', function ($q) use ($taskFilter, $now) {
-                    $taskFilter($q);
-                    $q->where('end_at', '>=', $now);
+                $query->whereDoesntHave('taskTerapis', function ($q) use ($slotFilter, $now) {
+                    $slotFilter($q);
+                    $this->applySlotEndsAtOrAfter($q, $now);
                 });
             } else {
-                $query->whereDoesntHave('tasks', $taskFilter);
+                $query->whereDoesntHave('taskTerapis', $slotFilter);
             }
         } elseif ($status === 'busy') {
             if (! $isToday) {
                 $query->whereRaw('1 = 0');
             } else {
                 $query->where('status', 'Ready')
-                    ->whereHas('tasks', function ($q) use ($taskFilter, $now) {
-                        $taskFilter($q);
-                        $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                    ->whereHas('taskTerapis', function ($q) use ($slotFilter, $now) {
+                        $slotFilter($q);
+                        $this->applySlotActiveAt($q, $now);
                     });
             }
         } elseif ($status === 'booked') {
             $query->where('status', 'Ready');
             if ($isToday) {
-                $query->whereHas('tasks', function ($q) use ($taskFilter, $now) {
-                    $taskFilter($q);
-                    $q->where('start_at', '>', $now);
-                })->whereDoesntHave('tasks', function ($q) use ($taskFilter, $now) {
-                    $taskFilter($q);
-                    $q->where('start_at', '<=', $now)->where('end_at', '>=', $now);
+                $query->whereHas('taskTerapis', function ($q) use ($slotFilter, $now) {
+                    $slotFilter($q);
+                    $this->applySlotStartsAfter($q, $now);
+                })->whereDoesntHave('taskTerapis', function ($q) use ($slotFilter, $now) {
+                    $slotFilter($q);
+                    $this->applySlotActiveAt($q, $now);
                 });
             } else {
-                $query->whereHas('tasks', $taskFilter);
+                $query->whereHas('taskTerapis', $slotFilter);
             }
         }
 
         return DataTables::of($query)
             ->addColumn('status', fn ($row) => $this->terapisScheduleStatus($row, $now, $isToday))
-            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->tasks, 'start_at'))
-            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->tasks, 'end_at'))
+            ->addColumn('mulai', fn ($row) => $this->scheduleTimes($row->taskTerapis, 'start_at'))
+            ->addColumn('selesai', fn ($row) => $this->scheduleTimes($row->taskTerapis, 'end_at'))
             ->rawColumns(['mulai', 'selesai'])
             ->make(true);
     }
 
-    private function makeTaskFilter(Carbon $dayStart, Carbon $dayEnd): \Closure
+    private function makePivotSlotFilter(Carbon $dayStart, Carbon $dayEnd): \Closure
     {
-        return function ($taskQuery) use ($dayStart, $dayEnd) {
-            $taskQuery->where('start_at', '<=', $dayEnd)
-                ->where('end_at', '>=', $dayStart)
-                ->where(function ($statusQuery) {
-                    $statusQuery->whereNull('penjualan_id')
-                        ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
+        return function ($slotQuery) use ($dayStart, $dayEnd) {
+            $slotQuery
+                ->whereHas('task', function ($taskQuery) {
+                    $taskQuery->where(function ($statusQuery) {
+                        $statusQuery->whereNull('penjualan_id')
+                            ->orWhereHas('penjualan', fn ($penjualanQuery) => $penjualanQuery->where('status', '!=', 'cancelled'));
+                    });
+                })
+                ->where(function ($timeQuery) use ($dayStart, $dayEnd) {
+                    $timeQuery->where(function ($pivotTime) use ($dayStart, $dayEnd) {
+                        $pivotTime->whereNotNull('start_at')
+                            ->whereNotNull('end_at')
+                            ->where('start_at', '<=', $dayEnd)
+                            ->where('end_at', '>=', $dayStart);
+                    })->orWhere(function ($fallbackTime) use ($dayStart, $dayEnd) {
+                        $fallbackTime->whereNull('start_at')
+                            ->whereHas('task', function ($taskTime) use ($dayStart, $dayEnd) {
+                                $taskTime->where('start_at', '<=', $dayEnd)
+                                    ->where('end_at', '>=', $dayStart);
+                            });
+                    });
                 });
         };
+    }
+
+    private function applySlotActiveAt($slotQuery, Carbon $now): void
+    {
+        $slotQuery->where(function ($active) use ($now) {
+            $active->where(function ($pivotTime) use ($now) {
+                $pivotTime->whereNotNull('start_at')
+                    ->whereNotNull('end_at')
+                    ->where('start_at', '<=', $now)
+                    ->where('end_at', '>=', $now);
+            })->orWhere(function ($fallbackTime) use ($now) {
+                $fallbackTime->whereNull('start_at')
+                    ->whereHas('task', fn ($taskTime) => $taskTime->where('start_at', '<=', $now)->where('end_at', '>=', $now));
+            });
+        });
+    }
+
+    private function applySlotEndsAtOrAfter($slotQuery, Carbon $now): void
+    {
+        $slotQuery->where(function ($q) use ($now) {
+            $q->where(function ($pivotTime) use ($now) {
+                $pivotTime->whereNotNull('end_at')->where('end_at', '>=', $now);
+            })->orWhere(function ($fallbackTime) use ($now) {
+                $fallbackTime->whereNull('end_at')
+                    ->whereHas('task', fn ($taskTime) => $taskTime->where('end_at', '>=', $now));
+            });
+        });
+    }
+
+    private function applySlotStartsAfter($slotQuery, Carbon $now): void
+    {
+        $slotQuery->where(function ($q) use ($now) {
+            $q->where(function ($pivotTime) use ($now) {
+                $pivotTime->whereNotNull('start_at')->where('start_at', '>', $now);
+            })->orWhere(function ($fallbackTime) use ($now) {
+                $fallbackTime->whereNull('start_at')
+                    ->whereHas('task', fn ($taskTime) => $taskTime->where('start_at', '>', $now));
+            });
+        });
     }
 
     private function applyCabangFilter($query, ?int $cabangId): void
@@ -226,13 +297,18 @@ class DashboardController extends Controller
         }
     }
 
-    private function ruangScheduleStatus($tasks, Carbon $now, bool $isToday): string
+    private function ruangScheduleStatus($slots, Carbon $now, bool $isToday): string
     {
-        if ($tasks->isEmpty()) {
+        if ($slots->isEmpty()) {
             return 'available';
         }
 
-        if ($isToday && $tasks->contains(fn ($task) => $task->start_at <= $now && $task->end_at >= $now)) {
+        if ($isToday && $slots->contains(function ($slot) use ($now) {
+            $start = $slot->start_at ?? $slot->task?->start_at;
+            $end = $slot->end_at ?? $slot->task?->end_at;
+
+            return $start && $end && $start <= $now && $end >= $now;
+        })) {
             return 'busy';
         }
 
@@ -245,31 +321,45 @@ class DashboardController extends Controller
             return 'not ready';
         }
 
-        $tasks = $terapis->tasks;
+        $slots = $terapis->taskTerapis;
 
         if ($isToday) {
-            if ($tasks->contains(fn ($task) => $task->start_at <= $now && $task->end_at >= $now)) {
+            if ($slots->contains(function ($slot) use ($now) {
+                $start = $slot->start_at ?? $slot->task?->start_at;
+                $end = $slot->end_at ?? $slot->task?->end_at;
+
+                return $start && $end && $start <= $now && $end >= $now;
+            })) {
                 return 'busy';
             }
 
-            if ($tasks->contains(fn ($task) => $task->start_at > $now)) {
+            if ($slots->contains(function ($slot) use ($now) {
+                $start = $slot->start_at ?? $slot->task?->start_at;
+
+                return $start && $start > $now;
+            })) {
                 return 'booked';
             }
 
             return 'available';
         }
 
-        return $tasks->isEmpty() ? 'available' : 'booked';
+        return $slots->isEmpty() ? 'available' : 'booked';
     }
 
-    private function scheduleTimes($tasks, string $field): string
+    private function scheduleTimes($slots, string $field): string
     {
-        if ($tasks->isEmpty()) {
+        if ($slots->isEmpty()) {
             return '-';
         }
 
-        return $tasks
-            ->map(fn ($task) => e($task->{$field}?->format('H:i') ?? '-'))
+        return $slots
+            ->sortBy(fn ($slot) => ($slot->start_at ?? $slot->task?->start_at)?->getTimestamp() ?? PHP_INT_MAX)
+            ->map(function ($slot) use ($field) {
+                $time = $slot->{$field} ?? $slot->task?->{$field};
+
+                return e($time?->format('H:i') ?? '-');
+            })
             ->implode('<br>');
     }
 }

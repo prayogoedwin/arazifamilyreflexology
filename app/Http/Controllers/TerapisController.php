@@ -147,40 +147,84 @@ class TerapisController extends Controller
         $ruangs = $ruangs->orderBy('name')->get();
 
         $tasks = Task::with([
+            'taskRuangs.ruang:id,name',
+            'taskTerapis.terapis:id,name',
             'ruangs:id,name',
             'terapis:id,name',
         ])
-            ->where('start_at', '<=', $end)
-            ->where('end_at', '>=', $start)
-            ->whereHas('terapis', function ($query) use ($object) {
-                $query->where('terapis.id', $object->id);
-            });
+            ->where('cabang_id', $object->cabang_id)
+            ->whereHas('taskTerapis', function ($query) use ($object, $start, $end) {
+                $query->where('terapis_id', $object->id)
+                    ->where(function ($timeQuery) use ($start, $end) {
+                        $timeQuery->where(function ($pivotTime) use ($start, $end) {
+                            $pivotTime->whereNotNull('start_at')
+                                ->whereNotNull('end_at')
+                                ->where('start_at', '<=', $end)
+                                ->where('end_at', '>=', $start);
+                        })->orWhere(function ($fallbackTime) use ($start, $end) {
+                            $fallbackTime->whereNull('start_at')
+                                ->whereHas('task', fn ($tq) => $tq->where('start_at', '<=', $end)->where('end_at', '>=', $start));
+                        });
+                    });
+            })
+            ->get();
 
-        $tasks->where('cabang_id', $object->cabang_id);
-        $tasks = $tasks->get();
+        $timelineTasks = $tasks->flatMap(function ($task) use ($object, $start, $end) {
+            return $task->taskTerapis
+                ->where('terapis_id', $object->id)
+                ->map(function ($tt) use ($task, $start, $end) {
+                    $slotStart = $tt->start_at ?? $task->start_at;
+                    $slotEnd = $tt->end_at ?? $task->end_at;
+
+                    if (! $slotStart || ! $slotEnd || $slotStart->gt($end) || $slotEnd->lt($start)) {
+                        return null;
+                    }
+
+                    $rooms = $task->taskRuangs
+                        ->filter(function ($tr) use ($task, $slotStart, $slotEnd) {
+                            $rStart = $tr->start_at ?? $task->start_at;
+                            $rEnd = $tr->end_at ?? $task->end_at;
+
+                            if (! $rStart || ! $rEnd) {
+                                return true;
+                            }
+
+                            return $rStart->lt($slotEnd) && $rEnd->gt($slotStart);
+                        })
+                        ->map(fn ($tr) => [
+                            'id' => $tr->ruang_id,
+                            'name' => $tr->ruang?->name ?? '-',
+                        ])
+                        ->values();
+
+                    if ($rooms->isEmpty()) {
+                        $rooms = $task->ruangs->map(fn ($ruang) => [
+                            'id' => $ruang->id,
+                            'name' => $ruang->name,
+                        ])->values();
+                    }
+
+                    return [
+                        'id' => $task->id,
+                        'title' => $task->title,
+                        'keterangan' => $task->keterangan,
+                        'start_at' => $slotStart,
+                        'end_at' => $slotEnd,
+                        'rooms' => $rooms,
+                    ];
+                })
+                ->filter();
+        })->values();
 
         return response()->json([
             'date' => $date->toDateString(),
 
-            'rooms' => $ruangs->map(fn($ruang) => [
+            'rooms' => $ruangs->map(fn ($ruang) => [
                 'id' => $ruang->id,
                 'name' => $ruang->name,
             ]),
 
-            'tasks' => $tasks->map(fn($task) => [
-                'id' => $task->id,
-                'title' => $task->title,
-                'keterangan' => $task->keterangan,
-                'start_at' => $task->start_at,
-                'end_at' => $task->end_at,
-
-                'rooms' => $task->ruangs->map(fn($ruang) => [
-                    'id' => $ruang->id,
-                    'name' => $ruang->name,
-                ]),
-
-                'terapis' => $task->terapis->pluck('name'),
-            ]),
+            'tasks' => $timelineTasks,
         ]);
     }
 

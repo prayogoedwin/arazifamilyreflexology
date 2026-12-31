@@ -2,6 +2,32 @@
     @php
     $formColumns = collect($columns)->filter(fn($c) => $c['inCreateForm'] ?? false);
     $hasFile = $formColumns->contains(fn($c) => in_array($c['type'], ['file', 'image']));
+    $ruangOptionsList = collect($ruang_options ?? [])->map(fn ($name, $id) => [
+        'id' => (string) $id,
+        'name' => $name,
+    ])->values();
+    $terapisOptionsList = collect($terapis_options ?? [])->map(fn ($name, $id) => [
+        'id' => (string) $id,
+        'name' => $name,
+    ])->values();
+    $oldRuangs = collect(old('ruangs', []))->map(function ($row, $idx) use ($ruang_options) {
+        return [
+            '_key' => 'old-room-' . $idx,
+            'id' => (string) ($row['id'] ?? ''),
+            'name' => $ruang_options[$row['id'] ?? ''] ?? '-',
+            'start_at' => $row['start_at'] ?? '',
+            'end_at' => $row['end_at'] ?? '',
+        ];
+    })->values();
+    $oldTerapis = collect(old('terapis', []))->map(function ($row, $idx) use ($terapis_options) {
+        return [
+            '_key' => 'old-terapis-' . $idx,
+            'id' => (string) ($row['id'] ?? ''),
+            'name' => $terapis_options[$row['id'] ?? ''] ?? '-',
+            'start_at' => $row['start_at'] ?? '',
+            'end_at' => $row['end_at'] ?? '',
+        ];
+    })->values();
     @endphp
 
     {{-- Breadcrumb --}}
@@ -44,7 +70,7 @@
         @endif
 
         <div class="p-6">
-            <form action="{{ route($table . '.store') }}" method="POST" class="max-w-2xl"
+            <form action="{{ route($table . '.store') }}" method="POST" class="max-w-4xl"
                 @if ($hasFile) enctype="multipart/form-data" @endif>
                 @csrf
 
@@ -54,8 +80,18 @@
                 $label = __($column['label'] ?? ucfirst(str_replace('_', ' ', $name)));
                 $required = $column['required'] ?? false;
                 $type = $column['type'] ?? 'string';
-
                 @endphp
+
+                {{-- Input start_at dan end_at pada task di-hide/komen, dipindahkan ke table has many ruang dan terapis --}}
+                @if (in_array($name, ['start_at', 'end_at'], true))
+                    {{--
+                    <div class="mb-4">
+                        <x-forms.input :label="$label" :name="$name" type="datetime-local"
+                            :value="old($name, now()->format('Y-m-d\TH:i'))" :required="$required" />
+                    </div>
+                    --}}
+                    @continue
+                @endif
 
                 @switch($type)
                 @case('email')
@@ -96,7 +132,7 @@
                 @case('time')
                 <div class="mb-4">
                     <x-forms.input :label="$label" :name="$name" type="datetime-local"
-                        :value="old($name, now()->format('H:i'))" :required="$required" />
+                        :value="old($name, now()->format('Y-m-d\TH:i'))" :required="$required" />
                 </div>
                 @break
 
@@ -162,16 +198,17 @@
                 @endswitch
                 @endforeach
 
+                {{-- Table Has Many Ruang --}}
                 <div
                     x-data="{
-        items: [],
+        items: @js($oldRuangs),
+        defaultStartAt: @js($defaultStartAt ?? now()->format('Y-m-d\TH:i')),
+        defaultEndAt: @js($defaultEndAt ?? now()->addHour()->format('Y-m-d\TH:i')),
         showPicker: false,
         search: '',
+        seq: 0,
 
-        options: @js(collect($ruang_options ?? [])->map(fn ($name, $id) => [
-            'id' => (string) $id,
-            'name' => $name,
-        ])->values()->all()),
+        options: @js($ruangOptionsList),
 
         get filteredOptions() {
             const q = this.search.trim().toLowerCase();
@@ -182,7 +219,7 @@
         },
 
         isSelected(id) {
-            return this.items.some(item => String(item.id) === String(id));
+            return false;
         },
 
         openCreate() {
@@ -201,10 +238,16 @@
         },
 
         pickOption(opt) {
-            if (this.isSelected(opt.id)) {
-                return;
-            }
-            this.items.push({ id: opt.id, name: opt.name });
+            const last = this.items[this.items.length - 1];
+            const startAt = last && last.end_at ? last.end_at : this.defaultStartAt;
+            const endAt = last && last.end_at && last.end_at >= this.defaultEndAt ? last.end_at : this.defaultEndAt;
+            this.items.push({
+                _key: 'room-' + (++this.seq) + '-' + Date.now(),
+                id: opt.id,
+                name: opt.name,
+                start_at: startAt,
+                end_at: endAt,
+            });
             this.closePicker();
         },
 
@@ -237,34 +280,44 @@
                             <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
                                     <th class="p-3 text-left">Ruang</th>
+                                    <th class="p-3 text-left">Mulai Pada</th>
+                                    <th class="p-3 text-left">Selesai Pada</th>
                                     <th class="p-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                <template x-for="(item, index) in items" :key="index">
+                                <template x-for="(item, index) in items" :key="item._key">
                                     <tr class="border-t dark:border-gray-700">
                                         <input type="hidden"
                                             :name="`ruangs[${index}][id]`"
                                             :value="item.id">
 
-
                                         <td class="p-3">
-                                            <span x-text="item.name"></span>
-
+                                            <span x-text="item.name" class="font-medium"></span>
                                         </td>
 
+                                        <td class="p-3">
+                                            <input type="datetime-local"
+                                                :name="`ruangs[${index}][start_at]`"
+                                                x-model="item.start_at"
+                                                required
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </td>
 
-
-
+                                        <td class="p-3">
+                                            <input type="datetime-local"
+                                                :name="`ruangs[${index}][end_at]`"
+                                                x-model="item.end_at"
+                                                required
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </td>
 
                                         <td class="p-3 text-center whitespace-nowrap">
-
-
                                             <button
                                                 type="button"
                                                 @click="remove(index)"
-                                                class="text-red-600">
+                                                class="text-red-600 hover:underline">
                                                 Hapus
                                             </button>
                                         </td>
@@ -272,27 +325,26 @@
                                 </template>
 
                                 <tr x-show="items.length === 0">
-                                    <td colspan="3" class="p-5 text-center text-gray-500">
+                                    <td colspan="4" class="p-5 text-center text-gray-500">
                                         Belum ada ruang.
                                     </td>
                                 </tr>
                             </tbody>
-
-
                         </table>
                     </div>
                 </div>
 
+                {{-- Table Has Many Terapis --}}
                 <div
                     x-data="{
-        items: [],
+        items: @js($oldTerapis),
+        defaultStartAt: @js($defaultStartAt ?? now()->format('Y-m-d\TH:i')),
+        defaultEndAt: @js($defaultEndAt ?? now()->addHour()->format('Y-m-d\TH:i')),
         showPicker: false,
         search: '',
+        seq: 0,
 
-        options: @js(collect($terapis_options ?? [])->map(fn ($name, $id) => [
-            'id' => (string) $id,
-            'name' => $name,
-        ])->values()->all()),
+        options: @js($terapisOptionsList),
 
         get filteredOptions() {
             const q = this.search.trim().toLowerCase();
@@ -303,7 +355,7 @@
         },
 
         isSelected(id) {
-            return this.items.some(item => String(item.id) === String(id));
+            return false;
         },
 
         openCreate() {
@@ -322,10 +374,16 @@
         },
 
         pickOption(opt) {
-            if (this.isSelected(opt.id)) {
-                return;
-            }
-            this.items.push({ id: opt.id, name: opt.name });
+            const last = this.items[this.items.length - 1];
+            const startAt = last && last.end_at ? last.end_at : this.defaultStartAt;
+            const endAt = last && last.end_at && last.end_at >= this.defaultEndAt ? last.end_at : this.defaultEndAt;
+            this.items.push({
+                _key: 'terapis-' + (++this.seq) + '-' + Date.now(),
+                id: opt.id,
+                name: opt.name,
+                start_at: startAt,
+                end_at: endAt,
+            });
             this.closePicker();
         },
 
@@ -358,34 +416,44 @@
                             <thead class="bg-gray-50 dark:bg-gray-700">
                                 <tr>
                                     <th class="p-3 text-left">Terapis</th>
+                                    <th class="p-3 text-left">Mulai Pada</th>
+                                    <th class="p-3 text-left">Selesai Pada</th>
                                     <th class="p-3 text-center">Aksi</th>
                                 </tr>
                             </thead>
 
                             <tbody>
-                                <template x-for="(item, index) in items" :key="index">
+                                <template x-for="(item, index) in items" :key="item._key">
                                     <tr class="border-t dark:border-gray-700">
                                         <input type="hidden"
                                             :name="`terapis[${index}][id]`"
                                             :value="item.id">
 
-
                                         <td class="p-3">
-                                            <span x-text="item.name"></span>
-
+                                            <span x-text="item.name" class="font-medium"></span>
                                         </td>
 
+                                        <td class="p-3">
+                                            <input type="datetime-local"
+                                                :name="`terapis[${index}][start_at]`"
+                                                x-model="item.start_at"
+                                                required
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </td>
 
-
-
+                                        <td class="p-3">
+                                            <input type="datetime-local"
+                                                :name="`terapis[${index}][end_at]`"
+                                                x-model="item.end_at"
+                                                required
+                                                class="w-full px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </td>
 
                                         <td class="p-3 text-center whitespace-nowrap">
-
-
                                             <button
                                                 type="button"
                                                 @click="remove(index)"
-                                                class="text-red-600">
+                                                class="text-red-600 hover:underline">
                                                 Hapus
                                             </button>
                                         </td>
@@ -393,13 +461,11 @@
                                 </template>
 
                                 <tr x-show="items.length === 0">
-                                    <td colspan="3" class="p-5 text-center text-gray-500">
+                                    <td colspan="4" class="p-5 text-center text-gray-500">
                                         Belum ada terapis.
                                     </td>
                                 </tr>
                             </tbody>
-
-
                         </table>
                     </div>
                 </div>

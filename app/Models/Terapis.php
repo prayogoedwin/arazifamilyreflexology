@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Pivot\TaskTerapis;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -232,7 +233,13 @@ class Terapis extends Model
 
     public function tasks()
     {
-        return $this->belongsToMany(Task::class, 'task_terapis', 'terapis_id', 'task_id');
+        return $this->belongsToMany(Task::class, 'task_terapis', 'terapis_id', 'task_id')
+            ->withPivot(['id', 'start_at', 'end_at']);
+    }
+
+    public function taskTerapis()
+    {
+        return $this->hasMany(TaskTerapis::class, 'terapis_id');
     }
 
 

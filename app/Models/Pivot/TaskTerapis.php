@@ -9,10 +9,15 @@ use App\Models\Terapis;
 class TaskTerapis extends Model
 {
     protected $table = 'task_terapis';
-    public $incrementing = false;
+
     public $timestamps = false;
 
-    protected $fillable = ['task_id', 'terapis_id'];
+    protected $fillable = ['task_id', 'terapis_id', 'start_at', 'end_at'];
+
+    protected $casts = [
+        'start_at' => 'datetime',
+        'end_at' => 'datetime',
+    ];
 
     public function task()
     {

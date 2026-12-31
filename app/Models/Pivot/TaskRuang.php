@@ -8,10 +8,15 @@ use App\Models\Ruang;
 class TaskRuang extends Model
 {
     protected $table = 'task_ruangs';
-    public $incrementing = false;
+
     public $timestamps = false;
 
-    protected $fillable = ['task_id', 'ruang_id'];
+    protected $fillable = ['task_id', 'ruang_id', 'start_at', 'end_at'];
+
+    protected $casts = [
+        'start_at' => 'datetime',
+        'end_at' => 'datetime',
+    ];
 
     public function task()
     {

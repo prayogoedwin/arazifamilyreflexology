@@ -56,6 +56,8 @@ class TaskAssignmentService
     {
         $needed = max(1, $needed);
         $snapshot = $this->snapshot($task, $startAt, $endAt);
+        $start = $startAt ? Carbon::parse($startAt) : null;
+        $end = $endAt ? Carbon::parse($endAt) : null;
 
         $picked = collect($snapshot['therapists'])
             ->filter(fn (array $terapis) => ! $terapis['busy'] && $this->isAssignable($terapis['status']))
@@ -64,6 +66,10 @@ class TaskAssignmentService
                 ['name', 'asc'],
             ])
             ->take($needed)
+            ->map(fn (array $terapis) => array_merge($terapis, [
+                'start_at' => $start?->format('Y-m-d\TH:i'),
+                'end_at' => $end?->format('Y-m-d\TH:i'),
+            ]))
             ->values();
 
         if ($picked->count() < $needed) {
@@ -75,11 +81,81 @@ class TaskAssignmentService
         return $picked;
     }
 
-    public function assertRoomsAvailable(Task $task, Collection $ruangIds, mixed $startAt, mixed $endAt): void
+    /**
+     * Pick 1 rotated therapist per time slot, avoiding overlaps across slots in the same rotation.
+     *
+     * @param  Collection<int, array{start_at: Carbon|string, end_at: Carbon|string}>  $slots
+     */
+    public function pickRotatedForSlots(Task $task, Collection $slots): Collection
     {
-        if ($ruangIds->isEmpty()) {
+        $cabangId = (int) $task->cabang_id;
+        $allTherapists = Terapis::query()
+            ->where('cabang_id', $cabangId)
+            ->orderBy('name')
+            ->get(['id', 'name', 'status'])
+            ->filter(fn (Terapis $terapis) => $this->isAssignable($terapis->status))
+            ->values();
+
+        $results = collect();
+        $extraCounts = [];
+
+        foreach ($slots as $slot) {
+            $start = Carbon::parse($slot['start_at']);
+            $end = Carbon::parse($slot['end_at']);
+            $dayKey = $start->toDateString();
+
+            $busyIds = $this->busyTerapisIds($cabangId, $start, $end, $task->id);
+            $dailyCounts = $this->dailyAssignmentCounts($cabangId, $start, $task->id);
+
+            // Also exclude therapists already picked in an overlapping slot of this batch
+            $selfBusyIds = $results
+                ->filter(fn (array $item) => $item['_start'] < $end && $item['_end'] > $start)
+                ->pluck('id')
+                ->all();
+
+            $excludedIds = array_unique(array_merge($busyIds, $selfBusyIds));
+
+            $candidate = $allTherapists
+                ->reject(fn (Terapis $terapis) => in_array($terapis->id, $excludedIds, true))
+                ->sortBy([
+                    fn (Terapis $a, Terapis $b) => ((int) ($dailyCounts[$a->id] ?? 0) + (int) ($extraCounts[$dayKey][$a->id] ?? 0))
+                        <=> ((int) ($dailyCounts[$b->id] ?? 0) + (int) ($extraCounts[$dayKey][$b->id] ?? 0)),
+                    fn (Terapis $a, Terapis $b) => strcmp($a->name, $b->name),
+                ])
+                ->first();
+
+            if (! $candidate) {
+                throw ValidationException::withMessages([
+                    'terapis' => 'Terapis yang tersedia di jam ini tidak cukup untuk rotasi.',
+                ]);
+            }
+
+            $extraCounts[$dayKey][$candidate->id] = ($extraCounts[$dayKey][$candidate->id] ?? 0) + 1;
+
+            $results->push([
+                'id' => $candidate->id,
+                'name' => $candidate->name,
+                'status' => $candidate->status,
+                'start_at' => $start->format('Y-m-d\TH:i'),
+                'end_at' => $end->format('Y-m-d\TH:i'),
+                '_start' => $start,
+                '_end' => $end,
+            ]);
+        }
+
+        return $results->map(fn (array $item) => collect($item)->except(['_start', '_end'])->all())->values();
+    }
+
+    /**
+     * @param  Collection<int, array{id: int, start_at: Carbon, end_at: Carbon}>  $assignments
+     */
+    public function assertRoomAssignmentsAvailable(Task $task, Collection $assignments): void
+    {
+        if ($assignments->isEmpty()) {
             return;
         }
+
+        $ruangIds = $assignments->pluck('id')->unique()->values();
 
         $invalid = Ruang::query()
             ->whereIn('id', $ruangIds)
@@ -92,23 +168,37 @@ class TaskAssignmentService
             ]);
         }
 
-        $busyNames = Ruang::query()
-            ->whereIn('id', $ruangIds)
-            ->whereIn('id', $this->busyRoomIds((int) $task->cabang_id, Carbon::parse($startAt), Carbon::parse($endAt), $task->id))
-            ->pluck('name');
+        $this->assertNoSelfOverlap($assignments, 'ruangs', 'Ruang memiliki jadwal bentrok di task yang sama.');
 
-        if ($busyNames->isNotEmpty()) {
+        $busyIds = collect();
+        foreach ($assignments as $item) {
+            $overlapping = $this->busyRoomIds((int) $task->cabang_id, $item['start_at'], $item['end_at'], $task->id);
+            if (in_array((int) $item['id'], $overlapping, true)) {
+                $busyIds->push((int) $item['id']);
+            }
+        }
+
+        if ($busyIds->isNotEmpty()) {
+            $busyNames = Ruang::query()
+                ->whereIn('id', $busyIds->unique())
+                ->pluck('name');
+
             throw ValidationException::withMessages([
                 'ruangs' => 'Ruang sudah terpakai pada jam tersebut: '.$busyNames->implode(', '),
             ]);
         }
     }
 
-    public function assertTherapistsAvailable(Task $task, Collection $terapisIds, mixed $startAt, mixed $endAt): void
+    /**
+     * @param  Collection<int, array{id: int, start_at: Carbon, end_at: Carbon}>  $assignments
+     */
+    public function assertTherapistAssignmentsAvailable(Task $task, Collection $assignments): void
     {
-        if ($terapisIds->isEmpty()) {
+        if ($assignments->isEmpty()) {
             return;
         }
+
+        $terapisIds = $assignments->pluck('id')->unique()->values();
 
         $invalid = Terapis::query()
             ->whereIn('id', $terapisIds)
@@ -121,15 +211,68 @@ class TaskAssignmentService
             ]);
         }
 
-        $busyNames = Terapis::query()
-            ->whereIn('id', $terapisIds)
-            ->whereIn('id', $this->busyTerapisIds((int) $task->cabang_id, Carbon::parse($startAt), Carbon::parse($endAt), $task->id))
-            ->pluck('name');
+        $this->assertNoSelfOverlap($assignments, 'terapis', 'Terapis memiliki jadwal bentrok di task yang sama.');
 
-        if ($busyNames->isNotEmpty()) {
+        $busyIds = collect();
+        foreach ($assignments as $item) {
+            $overlapping = $this->busyTerapisIds((int) $task->cabang_id, $item['start_at'], $item['end_at'], $task->id);
+            if (in_array((int) $item['id'], $overlapping, true)) {
+                $busyIds->push((int) $item['id']);
+            }
+        }
+
+        if ($busyIds->isNotEmpty()) {
+            $busyNames = Terapis::query()
+                ->whereIn('id', $busyIds->unique())
+                ->pluck('name');
+
             throw ValidationException::withMessages([
                 'terapis' => 'Terapis sudah ada jadwal di cabang ini pada jam tersebut: '.$busyNames->implode(', '),
             ]);
+        }
+    }
+
+    public function assertRoomsAvailable(Task $task, Collection $ruangIds, mixed $startAt, mixed $endAt): void
+    {
+        $start = Carbon::parse($startAt);
+        $end = Carbon::parse($endAt);
+
+        $this->assertRoomAssignmentsAvailable(
+            $task,
+            $ruangIds->map(fn ($id) => ['id' => (int) $id, 'start_at' => $start, 'end_at' => $end])
+        );
+    }
+
+    public function assertTherapistsAvailable(Task $task, Collection $terapisIds, mixed $startAt, mixed $endAt): void
+    {
+        $start = Carbon::parse($startAt);
+        $end = Carbon::parse($endAt);
+
+        $this->assertTherapistAssignmentsAvailable(
+            $task,
+            $terapisIds->map(fn ($id) => ['id' => (int) $id, 'start_at' => $start, 'end_at' => $end])
+        );
+    }
+
+    /**
+     * @param  Collection<int, array{id: int, start_at: Carbon, end_at: Carbon}>  $assignments
+     */
+    private function assertNoSelfOverlap(Collection $assignments, string $field, string $message): void
+    {
+        $grouped = $assignments->groupBy('id');
+
+        foreach ($grouped as $items) {
+            if ($items->count() < 2) {
+                continue;
+            }
+
+            $sorted = $items->sortBy(fn (array $item) => $item['start_at']->getTimestamp())->values();
+
+            for ($i = 1; $i < $sorted->count(); $i++) {
+                if ($sorted[$i]['start_at']->lt($sorted[$i - 1]['end_at'])) {
+                    throw ValidationException::withMessages([$field => $message]);
+                }
+            }
         }
     }
 
@@ -160,8 +303,8 @@ class TaskAssignmentService
             ->where('tasks.cabang_id', $cabangId)
             ->where($resourceTable.'.cabang_id', $cabangId)
             ->whereNull('tasks.deleted_at')
-            ->where('tasks.start_at', '<', $end)
-            ->where('tasks.end_at', '>', $start)
+            ->whereRaw("COALESCE({$pivotTable}.start_at, tasks.start_at) < ?", [$end])
+            ->whereRaw("COALESCE({$pivotTable}.end_at, tasks.end_at) > ?", [$start])
             ->when($exceptTaskId, fn ($query) => $query->where('tasks.id', '!=', $exceptTaskId))
             ->where(function ($query) {
                 $query->whereNull('tasks.penjualan_id')
@@ -186,8 +329,8 @@ class TaskAssignmentService
             ->where('tasks.cabang_id', $cabangId)
             ->where('terapis.cabang_id', $cabangId)
             ->whereNull('tasks.deleted_at')
-            ->where('tasks.start_at', '<=', $end)
-            ->where('tasks.end_at', '>=', $start)
+            ->whereRaw('COALESCE(task_terapis.start_at, tasks.start_at) <= ?', [$end])
+            ->whereRaw('COALESCE(task_terapis.end_at, tasks.end_at) >= ?', [$start])
             ->when($exceptTaskId, fn ($query) => $query->where('tasks.id', '!=', $exceptTaskId))
             ->where(function ($query) {
                 $query->whereNull('tasks.penjualan_id')
