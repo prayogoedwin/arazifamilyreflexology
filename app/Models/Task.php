@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Models\Penjualan\Penjualan;
+use App\Models\Pivot\TaskRuang;
+use App\Models\Pivot\TaskTerapis;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -257,12 +260,79 @@ class Task extends Model
 
     public function ruangs()
     {
-        return $this->belongsToMany(Ruang::class, 'task_ruangs', 'task_id', 'ruang_id');
+        return $this->belongsToMany(Ruang::class, 'task_ruangs', 'task_id', 'ruang_id')
+            ->withPivot(['id', 'start_at', 'end_at']);
     }
 
     public function terapis()
     {
-        return $this->belongsToMany(Terapis::class, 'task_terapis', 'task_id', 'terapis_id');
+        return $this->belongsToMany(Terapis::class, 'task_terapis', 'task_id', 'terapis_id')
+            ->withPivot(['id', 'start_at', 'end_at']);
+    }
+
+    public function taskRuangs()
+    {
+        return $this->hasMany(TaskRuang::class, 'task_id')
+            ->orderBy('start_at')
+            ->orderBy('id');
+    }
+
+    public function taskTerapis()
+    {
+        return $this->hasMany(TaskTerapis::class, 'task_id')
+            ->orderBy('start_at')
+            ->orderBy('id');
+    }
+
+    public function effectiveStartAt(): ?Carbon
+    {
+        $ruangStarts = $this->relationLoaded('taskRuangs')
+            ? $this->taskRuangs->pluck('start_at')
+            : $this->taskRuangs()->pluck('start_at');
+
+        $terapisStarts = $this->relationLoaded('taskTerapis')
+            ? $this->taskTerapis->pluck('start_at')
+            : $this->taskTerapis()->pluck('start_at');
+
+        $earliest = $ruangStarts->merge($terapisStarts)
+            ->filter()
+            ->map(fn ($value) => $value instanceof Carbon ? $value : Carbon::parse($value))
+            ->sortBy(fn (Carbon $dt) => $dt->getTimestamp())
+            ->first();
+
+        return $earliest ?? $this->start_at;
+    }
+
+    public function effectiveEndAt(): ?Carbon
+    {
+        $ruangEnds = $this->relationLoaded('taskRuangs')
+            ? $this->taskRuangs->pluck('end_at')
+            : $this->taskRuangs()->pluck('end_at');
+
+        $terapisEnds = $this->relationLoaded('taskTerapis')
+            ? $this->taskTerapis->pluck('end_at')
+            : $this->taskTerapis()->pluck('end_at');
+
+        $latest = $ruangEnds->merge($terapisEnds)
+            ->filter()
+            ->map(fn ($value) => $value instanceof Carbon ? $value : Carbon::parse($value))
+            ->sortByDesc(fn (Carbon $dt) => $dt->getTimestamp())
+            ->first();
+
+        return $latest ?? $this->end_at;
+    }
+
+    public function syncScheduleBounds(): void
+    {
+        $this->load(['taskRuangs', 'taskTerapis']);
+        $start = $this->effectiveStartAt();
+        $end = $this->effectiveEndAt();
+
+        if ($start || $end) {
+            $this->start_at = $start;
+            $this->end_at = $end;
+            $this->saveQuietly();
+        }
     }
 
     public function cabang()
@@ -278,8 +348,18 @@ class Task extends Model
     public function scopeOverlapping(Builder $query, $startAt, $endAt, ?int $exceptId = null): Builder
     {
         return $query
-            ->where('start_at', '<', $endAt)
-            ->where('end_at', '>', $startAt)
+            ->where(function (Builder $q) use ($startAt, $endAt) {
+                $q->whereHas('taskRuangs', function (Builder $rq) use ($startAt, $endAt) {
+                    $rq->where('start_at', '<', $endAt)->where('end_at', '>', $startAt);
+                })->orWhereHas('taskTerapis', function (Builder $tq) use ($startAt, $endAt) {
+                    $tq->where('start_at', '<', $endAt)->where('end_at', '>', $startAt);
+                })->orWhere(function (Builder $fallback) use ($startAt, $endAt) {
+                    $fallback->whereDoesntHave('taskRuangs', fn (Builder $rq) => $rq->whereNotNull('start_at'))
+                        ->whereDoesntHave('taskTerapis', fn (Builder $tq) => $tq->whereNotNull('start_at'))
+                        ->where('start_at', '<', $endAt)
+                        ->where('end_at', '>', $startAt);
+                });
+            })
             ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId));
     }
 

@@ -1,4 +1,8 @@
 <x-layouts.app>
+    @php
+    $effectiveStart = $task->effectiveStartAt();
+    $effectiveEnd = $task->effectiveEndAt();
+    @endphp
     <div class="mb-6 flex items-center text-sm">
         <a href="{{ route('dashboard') }}"
             class="text-blue-600 dark:text-blue-400 hover:underline">{{ __('Dashboard') }}</a>
@@ -29,8 +33,6 @@
             @endif
             @endif
 
-            
-
             <a href="{{ route($table . '.index') }}">
                 <x-button type="secondary">{{ __('Kembali') }}</x-button>
             </a>
@@ -48,6 +50,7 @@
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Task ID</label>
                             <div class="text-lg font-bold text-gray-900 dark:text-gray-100">{{ $task->id }}</div>
                         </div>
+                        @if($task->penjualan)
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Order</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100"><a class="text-blue-600 dark:text-blue-400 hover:underline" href="{{ route('penjualans.show', ['object' => $task->penjualan->id]) }}">{{ $task->penjualan->no_invoice }}</a></div>
@@ -56,10 +59,9 @@
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">No. HP</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->pelanggan ? $task->penjualan->pelanggan->no_telp : '-' }}</div>
                         </div>
-
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Tanggal Order</label>
-                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->created_at->format('d F Y') }}</div>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->created_at?->format('d F Y') ?? '-' }}</div>
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</label>
@@ -69,19 +71,22 @@
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Pembayaran</label>
                             <div class="text-md font-semibold text-gray-900 dark:text-gray-100">{{ $task->penjualan->labelLunas() }}</div>
                         </div>
-
-
-
+                        @endif
+                        <div>
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Waktu Pelaksanaan</label>
+                            <div class="text-md font-semibold text-gray-900 dark:text-gray-100">
+                                {{ $effectiveStart ? $effectiveStart->format('d M Y H:i') : '-' }}
+                                @if($effectiveEnd)
+                                    s/d {{ $effectiveStart && $effectiveStart->isSameDay($effectiveEnd) ? $effectiveEnd->format('H:i') : $effectiveEnd->format('d M Y H:i') }}
+                                @endif
+                            </div>
+                        </div>
                         <div>
                             <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Keterangan</label>
-                            <div class="text-md text-gray-900 dark:text-gray-100">{{ $task->penjualan->keterangan ?? '-' }}</div>
+                            <div class="text-md text-gray-900 dark:text-gray-100">{{ $task->penjualan?->keterangan ?? $task->keterangan ?? '-' }}</div>
                         </div>
                     </div>
                 </div>
-
-
-                
-
             </div>
 
             <div class="mt-4">
@@ -91,51 +96,74 @@
                         <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                             <tr>
                                 <th class="px-4 py-3">Terapis</th>
-                                
+                                <th class="px-4 py-3">Mulai Pada</th>
+                                <th class="px-4 py-3">Selesai Pada</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            @foreach($task->terapis as $terapis)
+                            @forelse($task->taskTerapis as $item)
+                            @php
+                                $itemStart = $item->start_at ?? $task->start_at;
+                                $itemEnd = $item->end_at ?? $task->end_at;
+                            @endphp
                             <tr class="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                    {{ $terapis->name ?? '-' }}
+                                    {{ $item->terapis?->name ?? '-' }}
                                 </td>
-                                
-
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                    {{ $itemStart ? $itemStart->format('Y-m-d H:i') : '-' }}
+                                </td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                    {{ $itemEnd ? $itemEnd->format('Y-m-d H:i') : '-' }}
+                                </td>
                             </tr>
-                            @endforeach
+                            @empty
+                            <tr class="bg-white dark:bg-gray-800">
+                                <td colspan="3" class="px-4 py-4 text-center text-gray-500">Belum ada terapis.</td>
+                            </tr>
+                            @endforelse
                         </tbody>
-                        
                     </table>
                 </div>
             </div>
 
-            <div class="mt-4">
+            <div class="mt-6">
                 <h3 class="text-sm font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider mb-4">Daftar Ruang</h3>
                 <div class="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
                     <table class="w-full text-sm text-left text-gray-500 dark:text-gray-400">
                         <thead class="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
                             <tr>
                                 <th class="px-4 py-3">Ruang</th>
-                                
+                                <th class="px-4 py-3">Mulai Pada</th>
+                                <th class="px-4 py-3">Selesai Pada</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
-                            @foreach($task->ruangs as $ruang)
+                            @forelse($task->taskRuangs as $item)
+                            @php
+                                $itemStart = $item->start_at ?? $task->start_at;
+                                $itemEnd = $item->end_at ?? $task->end_at;
+                            @endphp
                             <tr class="bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-900/50">
                                 <td class="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                    {{ $ruang->name ?? '-' }}
+                                    {{ $item->ruang?->name ?? '-' }}
                                 </td>
-                                
-
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                    {{ $itemStart ? $itemStart->format('Y-m-d H:i') : '-' }}
+                                </td>
+                                <td class="px-4 py-3 text-gray-700 dark:text-gray-300 whitespace-nowrap">
+                                    {{ $itemEnd ? $itemEnd->format('Y-m-d H:i') : '-' }}
+                                </td>
                             </tr>
-                            @endforeach
+                            @empty
+                            <tr class="bg-white dark:bg-gray-800">
+                                <td colspan="3" class="px-4 py-4 text-center text-gray-500">Belum ada ruang.</td>
+                            </tr>
+                            @endforelse
                         </tbody>
-                        
                     </table>
                 </div>
             </div>
-
 
             <div class="mt-8 flex gap-3">
                 <a href="{{ route($table . '.index') }}">
@@ -144,6 +172,4 @@
             </div>
         </div>
     </div>
-
-
 </x-layouts.app>

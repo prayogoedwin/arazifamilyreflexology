@@ -220,11 +220,27 @@
                     </thead>
                     <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                         @forelse($jadwal as $item)
+                        @php
+                            $itemStart = $item->effectiveStartAt();
+                            $itemEnd = $item->effectiveEndAt();
+                            $ruangLabels = $item->taskRuangs->map(function ($tr) use ($item) {
+                                $s = $tr->start_at ?? $item->start_at;
+                                $e = $tr->end_at ?? $item->end_at;
+                                $time = ($s && $e) ? ' (' . $s->format('H:i') . '-' . $e->format('H:i') . ')' : '';
+                                return ($tr->ruang?->name ?? '-') . $time;
+                            });
+                            $terapisLabels = $item->taskTerapis->map(function ($tt) use ($item) {
+                                $s = $tt->start_at ?? $item->start_at;
+                                $e = $tt->end_at ?? $item->end_at;
+                                $time = ($s && $e) ? ' (' . $s->format('H:i') . '-' . $e->format('H:i') . ')' : '';
+                                return ($tt->terapis?->name ?? '-') . $time;
+                            });
+                        @endphp
                         <tr>
-                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100 whitespace-nowrap">{{ $item->start_at?->format('H:i') ?? '-' }}</td>
-                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100 whitespace-nowrap">{{ $item->end_at?->format('H:i') ?? '-' }}</td>
-                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $item->ruangs->pluck('name')->implode(', ') ?: 'Belum ada ruang' }}</td>
-                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $item->terapis->pluck('name')->implode(', ') ?: 'Belum ada terapis' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100 whitespace-nowrap">{{ $itemStart?->format('H:i') ?? '-' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100 whitespace-nowrap">{{ $itemEnd?->format('H:i') ?? '-' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $ruangLabels->implode(', ') ?: 'Belum ada ruang' }}</td>
+                            <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">{{ $terapisLabels->implode(', ') ?: 'Belum ada terapis' }}</td>
                             <td class="px-6 py-3 text-sm text-gray-800 dark:text-gray-100">
                                 <a href="{{ route('tasks.edit', $item) }}" class="text-blue-600 dark:text-blue-400 hover:underline">{{ $item->title }}</a>
                             </td>

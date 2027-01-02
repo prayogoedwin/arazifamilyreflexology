@@ -680,10 +680,16 @@ class PenjualanController extends Controller
             }
 
             $object->tasks()->update([
-                'start_at' => $object->start_at,
-                'end_at' => $object->end_at,
                 'cabang_id' => $object->cabang_id,
             ]);
+
+            $object->tasks()
+                ->whereDoesntHave('taskRuangs')
+                ->whereDoesntHave('taskTerapis')
+                ->update([
+                    'start_at' => $object->start_at,
+                    'end_at' => $object->end_at,
+                ]);
 
             // jika status sudah completed
             if ($object->status === 'completed') {
